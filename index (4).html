@@ -8,8 +8,11 @@
   <link rel="stylesheet" href="adaptive.css?v=1">
   <link rel="stylesheet" href="help-tooltips.css?v=1">
   <script src="script (5).js" defer></script>
+  <script src="resume-preview.js?v=1" defer></script>
+  <script src="script (2).js?v=2" defer></script>
   <link rel="stylesheet" href="ui-preferences.css?v=4">
-<link rel="stylesheet" href="design-refresh.css?v=4">
+<link rel="stylesheet" href="styles (3).css?v=2">
+<link rel="stylesheet" href="design-refresh.css?v=5">
 </head>
 <body>
   <main class="settings-page">
@@ -18,6 +21,28 @@
       <p class="eyebrow">Account controls</p>
       <h1>Settings</h1>
       <p>Manage account recovery and decide which parts of your professional identity recruiters may view.</p>
+    </section>
+
+    <section class="profile-hero" id="profile-identity">
+      <div class="profile-identity">
+        <div class="photo-uploader">
+          <div class="photo-frame">
+            <img id="profile-photo" alt="Your profile picture" hidden>
+            <span id="photo-placeholder" aria-hidden="true">＋</span>
+            <button class="identity-edit" id="identity-edit" type="button" aria-label="Edit profile picture and name">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-.8 4.8L8 20l10.6-10.6a2.1 2.1 0 0 0 0-3L17.6 5a2.1 2.1 0 0 0-3 0L4 16Zm9.2-9.6 4.4 4.4M4 16l4 4"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="profile-name-block">
+          <p>Your professional profile</p>
+          <h1 id="profile-name">Your name</h1>
+        </div>
+      </div>
+      <div class="profile-hero-side">
+        <div class="last-updated" aria-live="polite"><span>Last updated</span><time id="last-updated" datetime="">Not saved yet</time></div>
+        <p class="profile-summary">Showcase your verified capabilities while keeping personal information private until contracted onboarding begins. Build your professional profile, discover opportunities, track applications, prepare for interviews, and manage your career growth, all in one place.</p>
+      </div>
     </section>
 
     <form class="settings-layout" id="settings-form">
@@ -81,10 +106,41 @@
       </footer>
     </form>
   </main>
+  <dialog class="identity-dialog" id="identity-dialog" aria-labelledby="identity-editor-title">
+    <form id="identity-form">
+      <header class="dialog-header">
+        <div><p class="eyebrow">Profile identity</p><h2 id="identity-editor-title">Edit picture and name</h2></div>
+        <button class="dialog-close" type="button" data-identity-action="cancel" aria-label="Close identity editor">×</button>
+      </header>
+      <div class="identity-editor-body">
+        <div class="identity-photo-editor">
+          <div class="identity-preview-frame">
+            <img id="identity-photo-preview" alt="Selected profile picture preview" hidden>
+            <span id="identity-preview-placeholder" aria-hidden="true">＋</span>
+          </div>
+          <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div class="identity-photo-actions">
+            <button class="secondary-action" type="button" id="photo-select">Choose picture</button>
+            <button class="danger-action" type="button" id="photo-remove" hidden>Remove picture</button>
+          </div>
+          <small>JPEG, PNG or WebP · 5 MB maximum</small>
+        </div>
+        <label class="identity-name-field">Name
+          <input id="identity-name-input" name="profileName" type="text" maxlength="80" autocomplete="name" placeholder="Enter your name" required>
+          <small>This name appears beside your profile picture.</small>
+        </label>
+      </div>
+      <footer class="dialog-footer">
+        <button class="text-action" type="button" data-identity-action="cancel">Cancel</button>
+        <button class="primary-action" type="submit">Save changes</button>
+      </footer>
+    </form>
+  </dialog>
+  <div class="profile-toast" id="profile-toast" role="status" aria-live="polite" hidden></div>
   <div class="toast" id="settings-toast" role="status" aria-live="polite" hidden></div>
   <script src="adaptive.js?v=1" defer></script>
   <script src="help-tooltips.js?v=1" defer></script>
-  <script src="workspace-nav.js?v=5" defer></script>
+  <script src="workspace-nav.js?v=6" defer></script>
   <script src="ui-preferences.js?v=4" defer></script>
 </body>
 </html>
