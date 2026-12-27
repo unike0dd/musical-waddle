@@ -5,7 +5,6 @@ A single static Talent workspace for GitHub Pages. The active site has one entry
 - `index.html` — semantic shell and content policy
 - `assets/talent.css` — warm cream/beige design, responsive layout, dark theme, print view
 - `assets/talent.js` — navigation, applications, interviews, résumé editing, history, local data, and accessibility controls
-- `404.html` — returns old page URLs to the single entry point
 
 ## Preserved and rebuilt behavior
 
