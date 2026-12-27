@@ -327,3 +327,18 @@ body.dark .switch input:checked+span:after{background:#11231e}
 /* Keep the professional details introduction at the right edge of the identity card. */
 .identity-guidance>div:first-child{width:100%;max-width:430px;margin-left:auto}
 @media(max-width:700px){.identity-guidance>div:first-child{max-width:none;margin-left:0}}
+
+/* Persistent, scrollable main menu */
+#hamburger{background:#123b31;color:#fffdf8;border:2px solid #fffdf8;box-shadow:0 2px 12px #08291e80}
+#hamburger:hover,#hamburger:focus-visible{background:#0a2e25;outline:3px solid #c28f32;outline-offset:2px}
+#hamburger[aria-expanded=true]{background:#123b31;color:#fffdf8;border-color:#fffdf8}
+body.dark #hamburger,body.dark #hamburger[aria-expanded=true]{background:#e7d6ab;color:#11231e;border-color:#11231e;box-shadow:0 2px 12px #0009}
+body.dark #hamburger:hover,body.dark #hamburger:focus-visible{background:#fff1c9;outline-color:#fff1c9}
+#drawer{position:fixed;inset:0 auto 0 0;height:100dvh;min-height:0;overflow:hidden;gap:0;padding:0 17px 12px}
+#drawer .brand{flex:none}
+#drawer .drawer-main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:16px 2px 18px 0;overscroll-behavior:contain;scrollbar-width:none}
+#drawer .drawer-main::-webkit-scrollbar{display:none}
+#drawer .foot{flex:none;background:var(--rail);padding:12px 0 0}
+body.dark #drawer .foot{background:var(--rail)}
+body.menu-open{overflow:hidden}
+@media(max-height:500px){#drawer .brand{min-height:54px}#drawer .drawer-main{padding-top:7px}#drawer nav button{min-height:37px;padding-block:7px}}
