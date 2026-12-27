@@ -16,7 +16,6 @@ A single static Talent workspace for GitHub Pages. The active site has one entry
 | Résumé sections, reorder, visibility, contact icons, PDF print | Interactive in this browser |
 | Uploaded PDF and profile picture | Stored in this browser with IndexedDB |
 | Profile and privacy choices | Stored locally; individual recruiter visibility controls in Settings |
-| Cloudflare/Firebase/auth/recruiter delivery | Not connected by this static site |
 
 Profile, sections, contacts, application records, theme and language use browser local storage. Uploaded files use IndexedDB. The older `gabo-consumer-profile` database is never deleted or imported by this interface. A saved résumé copy remains attached to a local application record. No email is read, sent, or connected.
 
