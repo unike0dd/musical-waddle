@@ -342,3 +342,54 @@ body.dark #hamburger:hover,body.dark #hamburger:focus-visible{background:#fff1c9
 body.dark #drawer .foot{background:var(--rail)}
 body.menu-open{overflow:hidden}
 @media(max-height:500px){#drawer .brand{min-height:54px}#drawer .drawer-main{padding-top:7px}#drawer nav button{min-height:37px;padding-block:7px}}
+
+/* Stable workspace navigation and compact task actions */
+.top{height:var(--bar);box-sizing:border-box}
+.wide>.hero{display:block;box-sizing:border-box;height:175px;min-height:0;margin-bottom:16px}
+.wide>.hero>div{max-width:100%}
+#quick{position:sticky;top:var(--bar);z-index:4;min-height:52px;box-shadow:0 5px 14px #143e3510}
+#quick button{min-height:44px;touch-action:manipulation}
+button,.btn,.mini,.toggle{touch-action:manipulation}
+.btn{min-height:44px}
+.filters .mini{min-height:44px}
+.resume-expand{min-height:44px}
+.entry-control{min-width:40px;min-height:40px;padding:7px 9px}
+.resume-toolbox .section-top .drag-handle{width:40px;height:40px}
+.application-actions{display:flex;justify-content:flex-end;margin-top:16px}
+.application-add{font-size:.84rem;padding:10px 15px}
+.upload-actions{border-top:1px solid var(--line);padding-top:13px;margin-top:14px}
+.upload-card .save-pdf{width:100%;min-height:44px;background:var(--paper);color:var(--ink);border-color:var(--line);box-shadow:none}
+.upload-card .save-pdf:hover,.upload-card .save-pdf:focus-visible{background:var(--selection);color:var(--ink)}
+@media(max-width:950px){.wide>.hero{height:195px}}
+@media(max-width:560px){
+ #app{--bar:98px}
+ .top{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:40px 38px;align-content:center;justify-items:stretch;gap:2px;height:var(--bar);padding:7px 14px 5px 70px}
+ .top .header-brand{margin-left:0;justify-self:start;align-self:center}
+ .top .header-actions{width:100%;justify-content:flex-end;flex-wrap:nowrap;gap:5px}
+ .top .header-actions button{white-space:nowrap}
+ .top .toggle{min-height:34px;padding:6px 8px}
+ .wide>.hero{height:250px}
+ #quick{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+ #quick button{flex:0 0 96px;width:96px;scroll-snap-align:start;font-size:.78rem;white-space:nowrap;padding:8px 3px}
+ .upload-card{padding:15px}
+}
+@media(max-width:360px){
+ .wide>.hero{height:280px}
+ .top{padding-left:65px;padding-right:9px}
+ .header-link{font-size:.7rem}
+}
+@media print{#quick{display:none!important}.wide>.hero{display:none!important}}
+
+@media(max-width:560px){
+ .entry-grid{grid-template-columns:minmax(0,1fr)}
+ .entry-grid .entry-wide{grid-column:1}
+ .resume-toolbox .section-top{grid-template-columns:40px minmax(0,1fr) 24px}
+ .resume-toolbox .section-top details>summary{min-height:44px}
+ .resume-toolbox .sectionedit .entry-list{margin-left:-48px;width:calc(100% + 80px)}
+ .resume-toolbox .sectionedit .entry-list input,.resume-toolbox .sectionedit .entry-list textarea{min-width:0;max-width:100%}
+}
+@media(max-width:360px){
+ .top .header-actions{gap:3px}
+ .top .header-link{font-size:.67rem;padding-inline:1px}
+ .top .toggle{font-size:.68rem;padding-inline:6px}
+}
