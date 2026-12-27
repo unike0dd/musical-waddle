@@ -92,3 +92,28 @@ button:hover,.primary-action:hover,.pdf-action:hover,.primary-button:hover{filte
   .workspace-hero,.documents-hero,.profile-hero,.settings-hero{height:auto;min-height:195px}
   .workspace-tabs,.workspace-page>.workspace-tabs,.documents-page>.workspace-tabs,.profile-page>.workspace-tabs,.settings-page>.workspace-tabs{width:calc(100% - 30px);max-width:none}
 }
+
+/* Profile identity now lives in Settings; résumé sections live with the document. */
+.settings-page .profile-hero{
+  display:grid;
+  grid-template-columns:minmax(300px,.9fr) minmax(320px,1.1fr);
+  align-items:center;
+  gap:28px;
+  width:min(1180px,calc(100% - 44px));
+  height:auto;
+  min-height:0;
+  margin:22px auto 28px;
+  padding:24px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--paper);
+}
+.settings-page .profile-hero-side{align-self:center}
+.settings-page .profile-summary{margin:0}
+.resume-profile-editor{max-width:1350px;margin:0 auto 28px;padding:0 var(--workspace-gutter)}
+.resume-profile-editor h2{margin:4px 0 7px;color:var(--green);font-size:clamp(26px,3vw,34px)}
+.resume-profile-editor>p:not(.eyebrow){margin:0 0 19px;color:var(--muted);line-height:1.5}
+.resume-profile-editor .profile-grid{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.resume-profile-editor .profile-card{min-height:185px}
+@media(max-width:900px){.settings-page .profile-hero{grid-template-columns:1fr}.resume-profile-editor .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.settings-page .profile-hero{width:calc(100% - 30px);padding:18px}.resume-profile-editor{padding-inline:15px}.resume-profile-editor .profile-grid{grid-template-columns:1fr}}

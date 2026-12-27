@@ -3,6 +3,7 @@ const root=document.documentElement,LANG_KEY="gabo-consumer-language",THEME_KEY=
 let lang=localStorage.getItem(LANG_KEY)==="es"?"es":"en";
 let theme=localStorage.getItem(THEME_KEY)==="dark"?"dark":"light";
 const dictionary=new Map([
+["Résumé","Currículum"],["Your experience","Tu experiencia"],["Build your résumé","Crea tu currículum"],["Edit the sections below, then arrange and preview your document.","Edita las secciones de abajo, luego organiza y revisa tu documento."],["Add your name and picture here. Edit your professional sections in Résumé, then choose what recruiters may view using the privacy controls below.","Agrega aquí tu nombre y foto. Edita tus secciones profesionales en Currículum y luego elige qué pueden ver los reclutadores en los controles de privacidad de abajo."],["Complete résumé sections","Completar secciones del currículum"],
 ["Gabo Services","Gabo Services"],["Profile","Perfil"],["Workspace","Espacio de trabajo"],["Overview","Resumen"],
 ["Talent Acquisition","Adquisición de talento"],["People Directory","Directorio de personas"],["Clients","Clientes"],
 ["Documents Received","Documentos recibidos"],["Approvals","Aprobaciones"],["Recruiting","Reclutamiento"],["Onboarding","Incorporación"],["Employees","Empleados"],

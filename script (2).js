@@ -1,3 +1,4 @@
+(()=>{
 const DB_NAME = "gabo-consumer-profile";
 const DB_VERSION = 1;
 const STORE = "sections";
@@ -135,6 +136,7 @@ async function deletePhoto() {
 }
 
 async function refreshPhoto() {
+  if (!photoImage) return null;
   const records = await readAll();
   const photo = records.find(item => item.section === "profile-photo")?.blob;
   if (photoObjectUrl) URL.revokeObjectURL(photoObjectUrl);
@@ -148,7 +150,7 @@ async function refreshPhoto() {
 async function refreshIdentity() {
   const records = await readAll();
   const identity = records.find(item => item.section === "profile-identity");
-  identityName.textContent = identity?.name || "Your name";
+  if (identityName) identityName.textContent = identity?.name || "Your name";
   return identity?.name || "";
 }
 
@@ -283,15 +285,14 @@ async function refreshSummary() {
   });
   const newest = records.map(record => record.updatedAt).filter(Boolean).sort().at(-1);
   const output = document.querySelector("#last-updated");
-  output.textContent = newest ? formatUpdated(newest) : "Not saved yet";
-  output.dateTime = newest || "";
+  if (output) { output.textContent = newest ? formatUpdated(newest) : "Not saved yet"; output.dateTime = newest || ""; }
 }
 
 document.querySelectorAll(".profile-card").forEach(card => {
   card.addEventListener("click", () => openEditor(card.dataset.section).catch(() => showToast("The profile editor could not be opened.")));
 });
 
-form.addEventListener("click", event => {
+form?.addEventListener("click", event => {
   const action = event.target.dataset.action;
   if (action === "cancel") closeEditor();
   if (action === "add") {
@@ -307,30 +308,30 @@ form.addEventListener("click", event => {
   if (action === "draft") {
     const entries = collectEntries();
     writeSection(activeSection, entries, "draft").then(() => {
-      closeEditor(); refreshSummary(); showToast("Draft saved in this browser.");
+      closeEditor(); refreshSummary(); window.dispatchEvent(new Event("gabo:profile-saved")); showToast("Draft saved in this browser.");
     }).catch(() => showToast("The draft could not be saved."));
   }
 });
 
-form.addEventListener("submit", event => {
+form?.addEventListener("submit", event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const entries = collectEntries();
   writeSection(activeSection, entries, "saved").then(() => {
-    closeEditor(); refreshSummary(); showToast("Profile section saved.");
+    closeEditor(); refreshSummary(); window.dispatchEvent(new Event("gabo:profile-saved")); showToast("Profile section saved.");
   }).catch(() => showToast("The profile section could not be saved."));
 });
 
-dialog.addEventListener("click", event => {
+dialog?.addEventListener("click", event => {
   if (event.target === dialog) closeEditor();
 });
 
-identityEdit.addEventListener("click", () => openIdentityEditor().catch(() => showToast("The identity editor could not be opened.")));
-identityDialog.addEventListener("click", event => {
+identityEdit?.addEventListener("click", () => openIdentityEditor().catch(() => showToast("The identity editor could not be opened.")));
+identityDialog?.addEventListener("click", event => {
   if (event.target === identityDialog || event.target.closest('[data-identity-action="cancel"]')) closeIdentityEditor();
 });
-photoSelect.addEventListener("click", () => photoInput.click());
-photoInput.addEventListener("change", () => {
+photoSelect?.addEventListener("click", () => photoInput.click());
+photoInput?.addEventListener("change", () => {
   const file = photoInput.files?.[0];
   if (!file) return;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -351,7 +352,7 @@ photoInput.addEventListener("change", () => {
   photoRemove.hidden = false;
   photoSelect.textContent = "Change picture";
 });
-photoRemove.addEventListener("click", () => {
+photoRemove?.addEventListener("click", () => {
   pendingPhotoFile = null;
   removePhotoRequested = true;
   if (identityPreviewUrl) URL.revokeObjectURL(identityPreviewUrl);
@@ -361,7 +362,7 @@ photoRemove.addEventListener("click", () => {
   photoSelect.textContent = "Choose picture";
 });
 
-identityForm.addEventListener("submit", event => {
+identityForm?.addEventListener("submit", event => {
   event.preventDefault();
   if (!identityForm.reportValidity()) return;
   const name = identityNameInput.value.trim();
@@ -379,3 +380,5 @@ window.addEventListener("pagehide", () => {
 });
 
 window.GaboResumePreview.seed(openDatabase).then(added=>Promise.all([refreshSummary(),refreshPhoto(),refreshIdentity()]).then(()=>{if(added)showToast("Your résumé preview is ready to review and edit.")})).catch(() => showToast("Saved profile information is temporarily unavailable."));
+
+})();
