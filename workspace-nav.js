@@ -4,7 +4,6 @@
   const pages=[
     {label:'Home',path:'index%20(10).html'},
     {label:'Profile',path:'index%20(1).html'},
-    {label:'Career',path:'index%20(7).html#next-steps'},
     {label:'Résumé',path:'index.html'},
     {label:'Settings',path:'index%20(4).html'}
   ];
@@ -29,7 +28,7 @@
   }
   const drawer=document.createElement('aside');
   drawer.id='workspace-navigation';drawer.className='wn-drawer';drawer.setAttribute('aria-hidden','true');
-  drawer.innerHTML='<div class="wn-drawer-head"><strong>Gabo Services</strong><button type="button" class="wn-close" aria-label="Close menu">×</button></div><nav aria-label="Workspace menu">'+navLinks+'</nav>';
+  drawer.innerHTML='<div class="wn-drawer-head"><strong>Gabo Services</strong><button type="button" class="wn-close" aria-label="Close menu">×</button></div><nav aria-label="Workspace menu"><a href="'+url(pages[0].path)+'">Overview</a><a href="'+url(pages[2].path)+'">Résumé</a></nav><div class="wn-drawer-bottom"><a href="'+url(pages[3].path)+'">Settings</a><a href="'+url(pages[1].path)+'">My profile</a></div>';
   const backdrop=document.createElement('button');
   backdrop.type='button';backdrop.className='wn-backdrop';backdrop.setAttribute('aria-label','Close menu');backdrop.hidden=true;
   document.body.append(backdrop,drawer);
