@@ -5,10 +5,6 @@ document.querySelector("#app").innerHTML=`
   <section class="workspace-hero">
     <p class="eyebrow">Professional workspace</p>
     <h1>Welcome back, Gabriel.</h1>
-    <p>Manage your profile and professional document in one place.</p>
-  </section>
-  <section class="workspace-cards" aria-label="Workspace destinations">
-    <a class="workspace-card" href="index%20(1).html"><span class="eyebrow">Identity</span><h2>My profile</h2><p>Edit your saved professional sections and picture.</p><span>Open profile →</span></a>
-    <a class="workspace-card" href="index.html"><span class="eyebrow">Document</span><h2>My résumé</h2><p>Arrange your sections, preview the document, and save a PDF.</p><span>Open résumé →</span></a>
+    <p>Your professional space is ready. Choose a section from the menu to continue.</p>
   </section>
 </main>`;
