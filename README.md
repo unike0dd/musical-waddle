@@ -17,11 +17,7 @@ A single static Talent workspace for GitHub Pages. The active site has one entry
 | Uploaded PDF and profile picture | Stored in this browser with IndexedDB |
 | Profile and privacy choices | Stored locally; individual recruiter visibility controls in Settings |
 
-Profile, sections, contacts, application records, theme and language use browser local storage. Uploaded files use IndexedDB. The older `gabo-consumer-profile` database is never deleted or imported by this interface. A saved résumé copy remains attached to a local application record. No email is read, sent, or connected.
-
-## Archived site
-
-`purge/legacy-site-2026-12-26/` contains the previous root files byte-for-byte for inspection. The pre-existing `purge/` entries remain. The active site does not load those files. Review them before permanent deletion. GitHub history also retains the earlier commits.
+Profile, sections, contacts, application records, theme and language use browser local storage. Uploaded files use IndexedDB. 
 
 ## Development
 
