@@ -369,7 +369,7 @@ button,.btn,.mini,.toggle{touch-action:manipulation}
  .top .header-actions button{white-space:nowrap}
  .top .toggle{min-height:34px;padding:6px 8px}
  .wide>.hero{height:250px}
- #quick{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+ #quick{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
  #quick button{flex:0 0 96px;width:96px;scroll-snap-align:start;font-size:.78rem;white-space:nowrap;padding:8px 3px}
  .upload-card{padding:15px}
 }
