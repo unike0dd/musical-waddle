@@ -1,0 +1,34 @@
+/* Shared professional workspace visual refresh */
+:root{--cream:#f5f3eb;--paper:#fffdfa;--green:#163e34;--deep:#10382f;--blue:#286172;--gold:#c8a55b;--ink:#203832;--muted:#63736c;--line:#d9ded3;--soft:#eaf2e9}
+body{background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+h1,h2,h3{letter-spacing:-.035em}
+a,button,input,textarea,select{transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #d3a944;outline-offset:3px}
+button:hover,.primary-action:hover,.pdf-action:hover,.primary-button:hover{filter:brightness(1.06)}
+.documents-header,.profile-header,.settings-header,.task-header{background:#fbfaf4;border-bottom:1px solid var(--line);box-shadow:0 2px 12px #123c2b08}
+.documents-header nav a,.profile-header a,.settings-header a,.task-header a{text-underline-offset:5px}
+.documents-hero,.profile-hero,.settings-hero,.task-hero{padding-top:44px}
+.documents-hero h1,.settings-hero h1,.task-hero h1{font-size:clamp(39px,5vw,62px);line-height:1.07}
+.documents-hero p:last-child{max-width:740px}
+.documents-workspace{grid-template-columns:minmax(300px,410px) minmax(0,1fr);gap:22px}
+.order-panel{position:relative;top:auto;background:var(--paper);border-color:var(--line);box-shadow:0 14px 36px #123c2b0a}
+.resume-upload-panel{background:#f0f5f6;border-radius:14px;border:1px solid #d4e3e7;padding:18px;margin-bottom:25px}
+.order-panel ol{gap:8px}
+.order-panel li{min-height:55px;background:#fff;border-color:var(--line);border-radius:10px}
+.order-panel li:hover{border-color:#8ba99a;box-shadow:0 4px 12px #123c2b12}
+.drag-handle{order:2;margin-left:auto}
+.order-panel li>span{font-size:13px}
+.pdf-sheet{border:1px solid #e9e5d9;box-shadow:0 18px 50px #20352e18}
+.pdf-header{border-bottom-color:var(--green)}
+.preview-label h2{font-size:clamp(25px,2.5vw,34px)}
+.profile-card,.settings-panel,.task-card{border-color:var(--line);box-shadow:0 8px 26px #123c2b0a}
+.profile-card:hover,.task-card:hover{box-shadow:0 15px 34px #123c2b18}
+.workspace-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;max-width:1350px;margin:0 auto 24px;border:1px solid #d1dfd4;border-radius:14px;background:#eaf3e9;overflow:hidden}
+.workspace-tabs a{display:flex;justify-content:center;align-items:center;min-height:53px;padding:10px 8px;color:var(--green);font-size:13px;font-weight:700;text-decoration:none}
+.workspace-tabs a+a{border-left:1px solid #d1dfd4}
+.workspace-tabs a:hover,.workspace-tabs a[aria-current="page"]{background:#d8e9de}
+.workspace-tabs a[aria-current="page"]{box-shadow:inset 0 -3px var(--green)}
+.documents-page>.workspace-tabs,.profile-page>.workspace-tabs,.task-page>.workspace-tabs,.settings-page>.workspace-tabs{margin-top:22px;width:calc(100% - clamp(44px,10vw,144px))}
+@media(max-width:960px){.documents-workspace{grid-template-columns:1fr}.order-panel{position:static}}
+@media(max-width:650px){.workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.workspace-tabs a{font-size:11px;min-height:48px;padding:7px 3px}.documents-page>.workspace-tabs,.profile-page>.workspace-tabs,.task-page>.workspace-tabs,.settings-page>.workspace-tabs{width:calc(100% - 30px)}.resume-upload-panel{padding:14px}.pdf-sheet{padding:32px 22px}}
+@media print{.workspace-tabs{display:none!important}.resume-upload-panel{display:none!important}}
