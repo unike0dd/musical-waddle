@@ -12,7 +12,7 @@
   drawer.id='workspace-navigation';
   drawer.className='wn-drawer';
   drawer.setAttribute('aria-hidden','true');
-  const items=[['Overview','home'],['Social','profile'],['Discoveries','jobs'],['Forms','profile'],['Groups','profile'],['Integration','settings'],['Jobs','jobs'],['Learning','jobs'],['Seminar','jobs'],['Résumé','resume']];
+  const items=[['Overview','home'],['My profile','profile'],['Jobs','jobs'],['Interviews','interviews'],['Résumé','resume'],['Settings','settings']];
   drawer.innerHTML='<div class="wn-drawer-head"><strong>Gabo Services</strong><button type="button" class="wn-close" aria-label="Close menu">×</button></div><nav aria-label="Workspace menu">'+items.map(([name,key])=>'<a href="'+url(key)+'">'+name+'</a>').join('')+'</nav><div class="wn-drawer-bottom"><a href="'+url('settings')+'">Settings</a><a href="'+url('profile')+'">My profile</a></div>';
   const backdrop=document.createElement('button');
   backdrop.className='wn-backdrop';backdrop.type='button';backdrop.setAttribute('aria-label','Close menu');backdrop.hidden=true;
