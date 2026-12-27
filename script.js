@@ -210,3 +210,5 @@ deleteUploadedResumeButton.addEventListener("click",()=>{
 window.addEventListener("pagehide",()=>{if(photoObjectUrl)URL.revokeObjectURL(photoObjectUrl);if(uploadedResumeObjectUrl)URL.revokeObjectURL(uploadedResumeObjectUrl)});
 
 window.GaboResumePreview.seed(openDatabase).then(()=>readRecords()).then(result=>{records=result;renderOrder();renderPhoto();renderIdentity();renderUploadedResume();renderDocument()}).catch(()=>{renderOrder();documentSheet.hidden=true;emptyDocument.hidden=false;showToast("Saved Profile information is temporarily unavailable.")});
+
+window.addEventListener('gabo:profile-saved',()=>{readRecords().then(result=>{records=result;renderDocument();renderIdentity();renderPhoto()}).catch(()=>showToast('The document preview could not be refreshed.'))});
