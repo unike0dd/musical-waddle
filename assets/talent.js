@@ -7,26 +7,6 @@ async function mediaRecord(key){const db=await openMediaDb();return new Promise(
 async function putMedia(key,blob){const db=await openMediaDb();return new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put({key,blob,name:blob.name||key,size:blob.size});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 async function deleteMedia(key){const db=await openMediaDb();return new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 async function restoreMedia(){const [photo,resume]=await Promise.all([mediaRecord('photo'),mediaRecord('resume')]);if(photo?.blob){if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(photo.blob)}if(resume?.blob){if(uploadedPdfUrl)URL.revokeObjectURL(uploadedPdfUrl);uploadedPdf={name:resume.name,size:resume.size};uploadedPdfUrl=URL.createObjectURL(resume.blob)}if(photo||resume)render()}
-async function importPreviousProfile(){
- const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('gabo-consumer-profile',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
- if(!db.objectStoreNames.contains('sections')){toast(t('No previous profile found.','No se encontró un perfil anterior.'));return}
- const rows=await new Promise((resolve,reject)=>{const r=db.transaction('sections','readonly').objectStore('sections').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
- if(!rows.length){toast(t('No previous profile found.','No se encontró un perfil anterior.'));return}
- const find=key=>rows.find(x=>x.section===key);
- const identity=find('profile-identity');
- if(identity?.name){const parts=identity.name.trim().split(/\s+/);profile.first=parts.shift()||profile.first;profile.last=parts.join(' ');if(identity.headline)profile.title=identity.headline;if(identity.location)profile.city=identity.location}
- const map={summary:0,experience:1,skills:2,education:3,projects:6};
- for(const [key,kind] of Object.entries(map)){const record=find(key);if(record?.status!=='saved'||!Array.isArray(record.entries)||!record.entries.length)continue;const target=sections.find(x=>x.kind===kind);if(!target)continue;target.entries=record.entries.map(e=>kind===0?{detail:[e.name,e.description].filter(Boolean).join('\n')}:kind===1?{company:'',position:e.name||'',detail:e.description||''}:kind===2?{skill:e.name||''}:kind===3?{institution:e.name||'',qualification:'',detail:e.description||''}:{project:e.name||'',role:'',detail:e.description||'',link:e.url||''})}
- const settings=JSON.parse(localStorage.getItem('gabo:consumer:settings:v1')||'{}');
- if(typeof settings.sharePicture==='boolean')privacy.sharePicture=settings.sharePicture;
- if(typeof settings.shareLocation==='boolean')privacy.shareLocation=settings.shareLocation;
- if(typeof settings.shareContact==='boolean')privacy.shareContact=settings.shareContact;
- if(settings.contactPhone){profile.phone=settings.contactPhone;const phone=contacts.find(c=>c.key==='phone');if(phone)phone.value=settings.contactPhone}
- const photo=find('profile-photo')?.blob,resume=find('uploaded-resume')?.blob;
- if(photo){await putMedia('photo',photo);if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(photo)}
- if(resume){await putMedia('resume',resume);if(uploadedPdfUrl)URL.revokeObjectURL(uploadedPdfUrl);uploadedPdf={name:resume.name||'Résumé.pdf',size:resume.size};uploadedPdfUrl=URL.createObjectURL(resume)}
- render();toast(t('Previous browser profile imported.','Se importó el perfil anterior del navegador.'))
-}
 window.addEventListener('pagehide',()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);if(uploadedPdfUrl)URL.revokeObjectURL(uploadedPdfUrl)});
 
 const $=id=>document.getElementById(id),E=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -68,7 +48,7 @@ function scheduleRetention(){
 const current=()=>apps.find(a=>a.id===focusId),live=()=>apps.filter(a=>!a.archived),needs=a=>a.reply==='waiting',pending=()=>live().filter(needs),invites=()=>live().filter(a=>a.meet);
 const sampleNow=()=>new Date();
 function relative(days,h,m){let d=sampleNow();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return +d}
-function copy(){return JSON.parse(JSON.stringify({profile,sections:sections.filter(s=>s.show&&(s.entries?s.entries.some(e=>s.kind===2?tr(e.skill).trim():Object.values(e).some(v=>tr(v).trim())):tr(s.value).trim())),contacts:contacts.filter(c=>privacy.shareContact&&c.show&&c.value.trim())}))}
+function copy(){return JSON.parse(JSON.stringify({profile,sections:sections.filter(s=>s.show&&(s.entries?s.entries.some(e=>s.kind===2?tr(e.skill).trim():Object.values(e).some(v=>tr(v).trim())):tr(s.value).trim())),contacts:contacts.filter(c=>c.show&&c.value.trim())}))}
 function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({profile,sections,contacts,apps,privacy,es,dark,page}))}catch{}}
 function restoreState(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!x||!x.profile||!Array.isArray(x.sections)||x.sections.length!==7||!x.sections.every(s=>[0,1,2,3,4,5,6].includes(s.kind)&&Array.isArray(s.entries))||!Array.isArray(x.contacts)||!Array.isArray(x.apps))return;profile={...profile,...x.profile};sections=x.sections;contacts=x.contacts;apps=x.apps.filter(a=>Number.isFinite(a.sent));if(x.privacy&&typeof x.privacy==='object')privacy={...privacy,...x.privacy};es=Boolean(x.es);dark=Boolean(x.dark);page=Number.isInteger(x.page)&&x.page>=0&&x.page<=17?x.page:0;if(page===3)page=14;applyRetention()}catch{}}
 function reset(){
@@ -192,7 +172,7 @@ function socialIcon(key){
  x:'<path d="M4 3h4l12 18h-4zM20 3 4 21"/>',
  facebook:'<path d="M15 21v-8h3l.5-3H15V8c0-1.4.6-2 2-2h2V3h-3c-3 0-4.5 2-4.5 5v2H9v3h2.5v8"/>',
  whatsapp:'<path d="M20 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.9-4.4A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8.4 8.1c-.5 0-.8.7-.6 1.5.5 2.2 3.2 4.9 5.5 5.5.8.2 1.5-.2 1.5-.7l-.2-1.1-1.7-.7-1 1c-1.2-.5-2.1-1.4-2.6-2.6l1-1-.7-1.7Z"/>',
- phone:'<path d="M5 3h4l1 4-2 2a16 16 0 0 0 7 7l2-2 4 1v4c0 1-.8 2-2 2A17 17 0 0 1 3 5c0-1.2 1-2 2-2Z"/>'
+ phone:'<path d="M5 3h4l1 4-2 2a16 16 0 0 0 7 7l2-2 4 1v4c0 1-.8 2-2 2A17 17 0 0 1 3 5c0-1.2 1-2 2-2Z"/>',email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>'
  };
  return paths[key]?`<span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${paths[key]}</svg></span>`:'';
 }
@@ -212,8 +192,8 @@ function socialHref(key,value){
  return valid.test(username)?`https://${key==='x'?'x.com':key+'.com'}/${username}`:'';
 }
 function socialContact(c){
- const href=socialHref(c.key,c.value),label=E(tr(c.name)),value=E(c.value);
- return `<span class="social-link-wrap">${href?`<a class="social-link" href="${E(href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}: ${value}">${socialIcon(c.key)}</a>`:`<span class="social-link disabled" aria-label="${label}: ${value}">${socialIcon(c.key)}</span>`}<span class="social-tooltip" role="tooltip">${value}</span></span>`;
+ const href=c.key==='email'?(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.value)?'mailto:'+encodeURIComponent(c.value):''):socialHref(c.key,c.value),label=E(tr(c.name)),value=E(c.value);
+ return `<span class="social-link-wrap">${href?`<a class="social-link" href="${E(href)}" ${c.key==='email'?'':'target="_blank" rel="noopener noreferrer"'} aria-label="${label}: ${value}">${socialIcon(c.key)}</a>`:`<span class="social-link disabled" aria-label="${label}: ${value}">${socialIcon(c.key)}</span>`}<span class="social-tooltip" role="tooltip">${value}</span></span>`;
 }
 function professionalContactEntries(data){
  const section=data.sections.find(s=>s.kind===4);
@@ -224,8 +204,8 @@ function professionalContactsSummary(){
  return visible.length?`<div class="contact-from-resume"><h4>${t('Professional contacts','Contactos profesionales')}</h4>${visible.map(value=>`<p>${E(value)}</p>`).join('')}</div>`:'';
 }
 function doc(data){
- const p=data.profile,professional=professionalContactEntries(data),social=privacy.shareContact?(data.contacts||[]):[];
- return `<div class="doc">${privacy.sharePicture&&photoUrl?`<img class="doc-photo" src="${E(photoUrl)}" alt="">`:''}<span class="over">${t('Professional résumé','Currículum profesional')}</span><h2>${E(p.first)} ${E(p.last)}</h2><strong>${E(tr(p.title))}</strong><p>${[privacy.shareLocation?p.city:'',privacy.shareLocation?p.address:'',p.share?p.email:''].filter(Boolean).map(E).join(' · ')}</p><div class="rule"></div>${data.sections.map(s=>{if(s.kind===4)return '';if(s.kind===2&&s.entries)return skillPreview(s);const values=s.entries?s.entries.map(e=>entryText(s,e)).filter(v=>v.trim()):[tr(s.value)];return values.length?`<h4>${tr(s.name)}</h4>${values.map(v=>`<p>${E(v)}</p>`).join('')}`:''}).join('')}${social.length||professional.length?`<div class="contact-output"><h4>${t('Contact list','Lista de contactos')}</h4>${social.filter(c=>c.key==='phone').map(c=>`<p class="phone-line"><strong>${E(tr(c.name))}</strong> · ${E(c.value)}</p>`).join('')}${social.some(c=>c.key!=='phone')?`<div class="social-links" aria-label="${t('Social contact links','Enlaces de contacto social')}">${social.filter(c=>c.key!=='phone').map(socialContact).join('')}</div>`:''}${professional.map(value=>`<p><span><strong>${t('Professional contact','Contacto profesional')}</strong> · ${E(value)}</span></p>`).join('')}</div>`:''}</div>`
+ const p=data.profile,professional=professionalContactEntries(data),social=data.contacts||[],email=p.share&&p.email?{key:'email',name:["Email","Correo"],value:p.email}:null;
+ return `<div class="doc">${privacy.sharePicture&&photoUrl?`<img class="doc-photo" src="${E(photoUrl)}" alt="">`:''}<span class="over">${t('Professional résumé','Currículum profesional')}</span><h2>${E(p.first)} ${E(p.last)}</h2><strong>${E(tr(p.title))}</strong><p>${[privacy.shareLocation?p.city:'',privacy.shareLocation?p.address:''].filter(Boolean).map(E).join(' · ')}</p><div class="rule"></div>${data.sections.map(s=>{if(s.kind===4)return '';if(s.kind===2&&s.entries)return skillPreview(s);const values=s.entries?s.entries.map(e=>entryText(s,e)).filter(v=>v.trim()):[tr(s.value)];return values.length?`<h4>${tr(s.name)}</h4>${values.map(v=>`<p>${E(v)}</p>`).join('')}`:''}).join('')}${social.length||email||professional.length?`<div class="contact-output"><h4>${t('Contact list','Lista de contactos')}</h4>${social.filter(c=>c.key==='phone').map(c=>`<p class="phone-line"><strong>${E(tr(c.name))}</strong> · ${E(c.value)}</p>`).join('')}${social.some(c=>c.key!=='phone')||email?`<div class="social-links" aria-label="${t('Social contact links','Enlaces de contacto social')}">${email?socialContact(email):''}${social.filter(c=>c.key!=='phone').map(socialContact).join('')}</div>`:''}${professional.map(value=>`<p><span><strong>${t('Professional contact','Contacto profesional')}</strong> · ${E(value)}</span></p>`).join('')}</div>`:''}</div>`
 }
 const entryFields=[
  [['Your professional summary','Tu resumen profesional','detail','Briefly describe who you are professionally, what you do and the value you bring.','Describe brevemente quién eres profesionalmente, a qué te dedicas y qué valor aportas.']],
@@ -258,12 +238,16 @@ function entryEditor(s,i,e,j){
 function field(k,label,v,type='text',required=true){
  return `<label>${label}<input autocomplete="off" type="${type}" id="${k}" value="${E(v)}" ${required?'required':''} maxlength="90"></label>`
 }
-function settingsExtras(){return `<section class="panel identity-settings"><div class="row heading"><div><span class="over">${t('Profile identity','Identidad del perfil')}</span><h2>${E(profile.first)} ${E(profile.last)}</h2></div>${photoUrl?`<img class="identity-photo" src="${E(photoUrl)}" alt="${t('Profile picture','Foto del perfil')}">`:`<span class="identity-initials" aria-hidden="true">${E((profile.first?.[0]||'T')+(profile.last?.[0]||''))}</span>`}</div><p>${t('Your name and picture appear here. Edit your résumé sections in Résumé. Choose what recruiters may see below.','Tu nombre y foto aparecen aquí. Edita las secciones en Currículum. Elige abajo lo que pueden ver los reclutadores.')}</p><div class="actions"><label class="btn" for="profile-photo-input">${t('Choose picture','Elegir foto')}<input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>${photoUrl?btn('removePhoto',t('Remove picture','Quitar foto'),'mini'):''}</div><div class="privacy-options">${[['sharePicture',t('Show picture','Mostrar foto')],['shareLocation',t('Show location','Mostrar ubicación')],['shareContact',t('Show selected contact details','Mostrar contactos seleccionados')]].map(([key,label])=>`<label class="checklabel"><input type="checkbox" data-privacy="${key}" ${privacy[key]?'checked':''}>${label}</label>`).join('')}</div><p class="small">${t('These choices affect new résumé previews and application copies in this browser.','Estas opciones afectan los nuevos currículums y copias de solicitudes en este navegador.')}</p><div class="line">${btn('importLegacy',t('Import previous browser profile','Importar perfil anterior del navegador'),'mini')}</div></section>`}
+function settingsExtras(){return `<section class="panel identity-settings"><div class="identity-layout"><label class="photo-upload" for="profile-photo-input">${photoUrl?`<img src="${E(photoUrl)}" alt="${t('Profile picture','Foto del perfil')}">`:`<span aria-hidden="true">${ic('up')}</span>`}<strong>${t('Upload your picture','Sube tu foto')}</strong><small>${t('JPEG, PNG or WebP · up to 5 MB','JPEG, PNG o WebP · hasta 5 MB')}</small><input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><div><span class="over">${t('Profile identity','Identidad del perfil')}</span><h2>${E(profile.first||'')} ${E(profile.last||'')}</h2><p>${t('Your picture and selected details can appear on your professional résumé.','Tu foto y los datos elegidos pueden aparecer en tu currículum profesional.')}</p><div class="visibility-row"><span>${t('Show picture to recruiters','Mostrar foto a reclutadores')}</span><label class="switch"><input type="checkbox" data-privacy="sharePicture" ${privacy.sharePicture?'checked':''} aria-label="${t('Show picture to recruiters','Mostrar foto a reclutadores')}"><span></span></label></div>${photoUrl?btn('removePhoto',t('Remove picture','Quitar foto'),'mini'):''}</div></div></section>`}
+function settingsContactRow(c){
+ return `<div class="detail-row"><label for="settings-contact-${c.key}" class="contact-label">${socialIcon(c.key)}${tr(c.name)}</label><input id="settings-contact-${c.key}" type="${c.key==='phone'||c.key==='whatsapp'?'tel':'text'}" data-contact="${c.key}" value="${E(c.value)}" placeholder="${c.key==='phone'||c.key==='whatsapp'?'+593 00 000 0000':'@username or https://…'}" maxlength="200" autocomplete="off"><label class="switch"><input type="checkbox" data-contact-show="${c.key}" ${c.show?'checked':''} aria-label="${t('Show','Mostrar')} ${tr(c.name)} ${t('to recruiters','a reclutadores')}"><span></span></label></div>`
+}
 function profileView(){
  const f=profile;
- let labels=es?['Nombre','Apellido','Título profesional','Ciudad','Dirección','Teléfono','Correo opcional','Facebook (URL o usuario)','X (URL o usuario)','Instagram (URL o usuario)']:['First name','Last name','Professional title','City','Address','Phone','Optional email','Facebook (URL or username)','X (URL or username)','Instagram (URL or username)'];
- let fields=['first','last','title','city','address','phone','email','facebook','x','instagram'].map((k,i)=>field(k,labels[i],tr(f[k]),i===5?'tel':i===6?'email':'text',[0,1,5].includes(i))).join('');
- return `<section class="panel">${title(t('Personal details','Datos personales'),idea())}<p class="small">${t('First name, last name and phone are required.','El nombre, apellido y teléfono son obligatorios.')}</p><div class="formgrid line">${fields}</div><label class="checklabel line"><input type="checkbox" id="share" ${f.share?'checked':''}>${t('Include email on my résumé','Incluir correo en mi currículum')}</label><div class="actions">${btn('save',t('Save profile','Guardar perfil'),'btn primary','ok')}</div><p class="small" id="validation" role="status"></p></section>`
+ const labels=es?['Nombre','Apellido','Título profesional','Ciudad','Dirección']:['First name','Last name','Professional title','City','Address'];
+ const fields=['first','last','title','city','address'].map((k,i)=>`<div class="detail-row"><label for="${k}">${labels[i]}</label><input id="${k}" type="text" value="${E(tr(f[k]))}" maxlength="90" ${i<2?'required':''} autocomplete="off">${k==='city'?`<label class="switch"><input type="checkbox" data-privacy="shareLocation" ${privacy.shareLocation?'checked':''} aria-label="${t('Show location to recruiters','Mostrar ubicación a reclutadores')}"><span></span></label>`:`<span class="detail-spacer"></span>`}</div>`).join('');
+ const email=`<div class="detail-row"><label for="email" class="contact-label">${socialIcon('email')}${t('Email','Correo')}</label><input id="email" type="email" value="${E(f.email||'')}" maxlength="200" autocomplete="off"><label class="switch"><input type="checkbox" id="share" ${f.share?'checked':''} aria-label="${t('Show email to recruiters','Mostrar correo a reclutadores')}"><span></span></label></div>`;
+ return `<section class="panel professional-details"><div class="row heading"><div><span class="over">${t('Professional details','Datos profesionales')}</span><h2>${t('Choose what companies see','Elige qué ven las empresas')}</h2></div><span class="visibility-heading">${t('Recruiters see','Visible a reclutadores')}</span></div><p class="small">${t('Add your information, then switch on only the details you want to share.','Añade tu información y activa solo los datos que quieras compartir.')}</p><div class="detail-list">${fields}${settingsContactRow(contacts.find(c=>c.key==='phone'))}${email}${contacts.filter(c=>c.key!=='phone').map(settingsContactRow).join('')}</div><p class="small" id="contact-validation" role="status"></p><div class="actions">${btn('save',t('Save details','Guardar datos'),'btn primary','ok')}</div><p class="small" id="validation" role="status"></p></section>`
 }
 const resumeWidthText=()=>resumeExpanded?t('Minimize','Reducir'):t('Extend','Ampliar');
 const contactFieldLabel=key=>key==='phone'?t('Number','Número'):key==='whatsapp'?t('WhatsApp number','Número de WhatsApp'):t('Username or URL','Usuario o URL');
@@ -314,7 +298,7 @@ function render(){
  document.documentElement.lang=es?'es':'en';
  document.body.classList.toggle('dark',dark);
  document.body.classList.remove('menu-open');
- $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">Gabo Services<small>Talent</small><button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav></div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}${btn('page:14',E((profile.first[0]+profile.last[0]).toUpperCase()),'avatar','',`aria-label="${names()[3]}"`)}</div></header>
+ $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">Gabo Services<small>Talent</small><button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav></div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}</div></header>
  <div class="wide"><div class="hero row ${page===0?'overview':''}"><div><span class="over">${page===4?t('Documents','Documentos'):t('Professional Workspace','Espacio profesional')}</span><h1 id="heading" tabindex="-1">${hero}</h1>${page===0?'<p class="replyline">'+ic(count?'cal':'ok')+description+'</p>':'<p>'+description+'</p>'}</div>${page===4?btn('printResume',t('Print / save PDF','Imprimir / guardar PDF'),'btn primary','doc'):page===1?sendButton():''}</div>
  ${quick}
  ${page===0?`<section class="panel welcome-panel"><h2>${t('Professional workspace','Espacio profesional')}</h2><p>${t('Choose a section above to continue.','Elige una sección arriba para continuar.')}</p></section>`:page===14?settingsExtras()+profileView():page===4?resumeView():page>=7?previewPage():dashboard()}<footer class="footnote">${ic('lock')}${t('No emails or applications leave this page.','No se envían correos ni solicitudes desde esta página.')} ${info()} ${resetButton}</footer></div></main>`
@@ -361,8 +345,9 @@ function act(cmd){
  case 'guide':return guide();
  case 'theme':dark=!dark;document.body.classList.toggle('dark',dark);document.querySelector('[data-c="theme"]').innerHTML=ic(dark?'sun':'moon')+(dark?t('Light','Claro'):t('Dark','Oscuro'));saveState();return;
  case 'language':{
- let draft=page===14?['first','last','title','city','address','phone','email','facebook','x','instagram'].map(k=>[k,$(k).value]):null,visible=page===14&&$('share').checked;
- es=!es;render();if(draft){for(let [k,v] of draft)$(k).value=v;$('share').checked=visible}return;}
+ let draft=page===14?Object.fromEntries(['first','last','title','city','address','email'].map(k=>[k,$(k).value])):null;
+ let contactDraft=page===14?Object.fromEntries(contacts.map(c=>[c.key,document.querySelector('[data-contact="'+c.key+'"]').value])):null,visible=page===14&&$('share').checked;
+ es=!es;render();if(draft){for(const [k,v] of Object.entries(draft))$(k).value=v;for(const [k,v] of Object.entries(contactDraft))document.querySelector('[data-contact="'+k+'"]').value=v;$('share').checked=visible}return;}
  case 'logout':page=16;render();return;
  case 'themeConfig':dark=!dark;render();return;
  case 'languageConfig':es=!es;render();return;
@@ -375,7 +360,7 @@ function act(cmd){
  case 'printResume':window.print();return;
  case 'removePdf':if(uploadedPdfUrl)URL.revokeObjectURL(uploadedPdfUrl);uploadedPdfUrl='';uploadedPdf=null;deleteMedia('resume');render();return;
  case 'removePhoto':if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';deleteMedia('photo');render();return;
- case 'importLegacy':importPreviousProfile().catch(()=>toast(t('Previous profile could not be imported.','No se pudo importar el perfil anterior.')));return;
+ 
  case 'resetSectionOrder':sections.sort((a,b)=>[0,1,2,3,5,6,4].indexOf(a.kind)-[0,1,2,3,5,6,4].indexOf(b.kind));render();return;
  case 'toggleResumeWidth':{
    resumeExpanded=!resumeExpanded;
@@ -434,10 +419,10 @@ function act(cmd){
  case 'archive':if(a.archived){if(automaticHistory(a))return toast(t('Applications older than 30 days remain in History.','Las solicitudes de más de 30 días permanecen en Historial.'));a.archived=false;page=1;filter=0;top=true;break}return show(t('Move to history?','¿Mover al historial?'),`<p>${t('This hides the application from active lists without withdrawing it. You can restore it before the 30-day mark.','La solicitud se oculta sin retirarla. Puedes restaurarla antes de los 30 días.')}</p>`+(a.meet?`<div class="pane line">${t('This also hides the interview from your active invitations.','La entrevista también se ocultará de las invitaciones activas.')}</div>`:'')+confirmButtons('move',t('Move to history','Mover al historial')));
  case 'move':a.archived=true;filter=0;top=true;msg=t('Moved to history.','Guardada en el historial.');break;
  case 'save':{
- let p={};for(let key of ['first','last','title','city','address','phone','email','facebook','x','instagram']){let input=$(key);p[key]=input.value.trim();if(!input.checkValidity()||input.required&&!p[key]){input.focus();$('validation').textContent=t('Check the highlighted field.','Revisa el campo seleccionado.');return}}
- profile={...p,share:$('share').checked};
- for(const c of contacts)if(Object.hasOwn(profile,c.key))c.value=profile[c.key];
- msg=t('Profile saved for future application records on this page.','Perfil guardado para futuros registros de solicitudes en esta página.');break}
+ let p={};for(const key of ['first','last','title','city','address','email']){const input=$(key);p[key]=input.value.trim();if(!input.checkValidity()||input.required&&!p[key]){input.focus();$('validation').textContent=t('Check the highlighted field.','Revisa el campo seleccionado.');return}}
+ for(const c of contacts){const input=document.querySelector('[data-contact="'+c.key+'"]');c.value=input.value.trim();if(c.show&&!c.value){input.focus();$('validation').textContent=t('Add a value for every contact you chose to show.','Añade un valor a cada contacto que quieras mostrar.');return}}
+ profile={...profile,...p,phone:contacts.find(c=>c.key==='phone').value,facebook:contacts.find(c=>c.key==='facebook').value,x:contacts.find(c=>c.key==='x').value,instagram:contacts.find(c=>c.key==='instagram').value,share:$('share').checked};
+ msg=t('Details saved for future résumé and application copies.','Datos guardados para futuros currículums y solicitudes.');break}
  default:return
  }
  if(modal.open)modal.close();render();if(top)window.scrollTo(0,0);if(msg)toast(msg)
@@ -503,6 +488,7 @@ document.addEventListener('input',e=>{
    const contact=contacts.find(c=>c.key===el.dataset.contact);
    if(contact){contact.value=el.value.trim();if(Object.hasOwn(profile,contact.key))profile[contact.key]=contact.value;$('cv').innerHTML=doc(copy())}
  }
+ if(el.id==='share'){profile.share=el.checked;if(!$('email')?.value.trim()&&el.checked){el.checked=false;profile.share=false;$('contact-validation').textContent=t('Add an email before showing it.','Añade un correo antes de mostrarlo.')}}
  if(el.dataset.contactShow!==undefined){
    const contact=contacts.find(c=>c.key===el.dataset.contactShow);
    if(contact){
