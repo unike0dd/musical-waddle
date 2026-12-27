@@ -125,7 +125,7 @@ body.dark .view-soft{background:#375e4b;color:#f1fcf4;border-color:#6b9779}
 .sectionedit .section-top{align-items:flex-start}
 .sectionedit .section-top details>summary{min-height:38px;display:flex;align-items:center}
 .sectionedit .section-actions{margin-left:auto}
-.drag-handle{display:grid;place-items:center;flex:none;border:1px solid var(--line);background:var(--soft);border-radius:8px;width:38px;height:38px;cursor:grab;touch-action:none;color:var(--ink)}
+.drag-handle{display:grid;place-items:center;flex:none;border:1px solid var(--line);background:var(--soft);border-radius:8px;width:38px;height:38px;cursor:grab;touch-action:pinch-zoom;color:var(--ink)}
 .drag-handle:active{cursor:grabbing}
 .resume-entry{padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
 .entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
