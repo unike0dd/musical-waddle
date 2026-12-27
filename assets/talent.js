@@ -298,7 +298,7 @@ function render(){
  document.documentElement.lang=es?'es':'en';
  document.body.classList.toggle('dark',dark);
  document.body.classList.remove('menu-open');
- $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">Gabo Services<small>Talent</small><button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav></div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}</div></header>
+ $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">${t('Main menu','Menú principal')}<button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav></div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}</div></header>
  <div class="wide"><div class="hero row ${page===0?'overview':''}"><div><span class="over">${page===4?t('Documents','Documentos'):t('Professional Workspace','Espacio profesional')}</span><h1 id="heading" tabindex="-1">${hero}</h1>${page===0?'<p class="replyline">'+ic(count?'cal':'ok')+description+'</p>':'<p>'+description+'</p>'}</div>${page===4?btn('printResume',t('Print / save PDF','Imprimir / guardar PDF'),'btn primary','doc'):page===1?sendButton():''}</div>
  ${quick}
  ${page===0?`<section class="panel welcome-panel"><h2>${t('Professional workspace','Espacio profesional')}</h2><p>${t('Choose a section above to continue.','Elige una sección arriba para continuar.')}</p></section>`:page===14?settingsExtras()+profileView():page===4?resumeView():page>=7?previewPage():dashboard()}<footer class="footnote">${info()} ${resetButton}</footer></div></main>`
@@ -437,7 +437,7 @@ function setMenu(open){
  drawer.inert=!open;
  drawer.setAttribute('aria-hidden',String(!open));
  $('workspace').inert=open;
- if(open){drawer.style.top=(window.scrollY||0)+'px';trigger.focus({preventScroll:true})}
+ if(open)trigger.focus({preventScroll:true})
 }
 document.addEventListener('keydown',e=>{
  if(e.target.dataset?.entryField==='skill'&&e.key==='Enter'){e.preventDefault();return}
