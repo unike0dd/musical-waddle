@@ -323,3 +323,7 @@ body.dark .switch input:checked+span:after{background:#11231e}
 .professional-details .details-header{display:flex;justify-content:flex-end;align-items:center;min-height:20px}
 .professional-details .detail-list{margin-top:10px}
 @media(max-width:700px){.identity-settings .identity-layout{grid-template-columns:1fr;min-height:0;gap:24px}.identity-guidance .visibility-row{justify-content:space-between;margin-top:20px}.identity-picture-note{max-width:none}}
+
+/* Keep the professional details introduction at the right edge of the identity card. */
+.identity-guidance>div:first-child{width:100%;max-width:430px;margin-left:auto}
+@media(max-width:700px){.identity-guidance>div:first-child{max-width:none;margin-left:0}}
