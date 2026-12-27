@@ -2,13 +2,13 @@
   'use strict';
   const base=new URL('./',document.currentScript.src);
   const pages=[
-    {label:'Home',path:'index%20(10).html'},
-    {label:'Profile',path:'index%20(4).html#profile-identity'},
-    {label:'Résumé',path:'index.html'},
-    {label:'Settings',path:'index%20(4).html#privacy'}
+    {label:'Home',path:'index%20(10).html?view=6'},
+    {label:'Profile',path:'index%20(4).html?view=6#profile-identity'},
+    {label:'Résumé',path:'index.html?view=6'},
+    {label:'Settings',path:'index%20(4).html?view=6#privacy'}
   ];
   const url=path=>new URL(path,base).href;
-  const current=decodeURIComponent(location.pathname.split('/').pop()||'index.html');
+  const current=decodeURIComponent(location.pathname.split('/').pop()||'index.html?view=6');
   const navLinks=pages.map(page=>'<a href="'+url(page.path)+'">'+page.label+'</a>').join('');
   const header=document.createElement('header');
   header.className='gs-main-nav';
