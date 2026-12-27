@@ -3,16 +3,13 @@
   const base=new URL('./',document.currentScript.src);
   const pages=[
     {label:'Home',path:'index%20(10).html'},
-    {label:'Profile',path:'index%20(1).html'},
+    {label:'Profile',path:'index%20(4).html#profile-identity'},
     {label:'Résumé',path:'index.html'},
-    {label:'Settings',path:'index%20(4).html'}
+    {label:'Settings',path:'index%20(4).html#privacy'}
   ];
   const url=path=>new URL(path,base).href;
   const current=decodeURIComponent(location.pathname.split('/').pop()||'index.html');
-  const navLinks=pages.map(page=>{
-    const active=decodeURIComponent(page.path.split('#')[0])===current;
-    return '<a href="'+url(page.path)+'"'+(active?' aria-current="page"':'')+'>'+page.label+'</a>';
-  }).join('');
+  const navLinks=pages.map(page=>'<a href="'+url(page.path)+'">'+page.label+'</a>').join('');
   const header=document.createElement('header');
   header.className='gs-main-nav';
   header.innerHTML='<button type="button" class="wn-hamburger" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded="false"><span></span><span></span><span></span></button><a class="gs-nav-brand" href="'+url(pages[0].path)+'">Gabo Services</a>';
@@ -25,6 +22,8 @@
     tabs.innerHTML=navLinks;
     const hero=main.querySelector('.documents-hero,.profile-hero,.settings-hero,.task-hero,.workspace-hero');
     if(hero)hero.after(tabs);else main.prepend(tabs);
+    const syncActive=()=>tabs.querySelectorAll('a').forEach((link,index)=>{const page=pages[index];const target=new URL(page.path,base);const active=target.pathname===location.pathname && (page.label==='Profile'?location.hash==='#profile-identity':page.label==='Settings'?location.hash!=='#profile-identity':true);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+    syncActive();window.addEventListener('hashchange',syncActive);
   }
   const drawer=document.createElement('aside');
   drawer.id='workspace-navigation';drawer.className='wn-drawer';drawer.setAttribute('aria-hidden','true');
