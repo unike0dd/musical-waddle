@@ -62,7 +62,7 @@ button:hover,.primary-action:hover,.pdf-action:hover,.primary-button:hover{filte
 .workspace-hero{padding:48px 0 22px}
 .workspace-hero h1{margin:0;color:var(--green);font:clamp(38px,5vw,59px)/1.1 Georgia,serif}
 .workspace-hero>p:last-child{max-width:680px;color:var(--muted);line-height:1.6}
-.workspace-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.workspace-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .workspace-card{display:block;min-height:220px;padding:26px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--green);text-decoration:none;box-shadow:0 12px 30px #123c2b0a}
 .workspace-card:hover{border-color:#8ba99a;box-shadow:0 18px 36px #123c2b18}
 .workspace-card h2{margin:6px 0 12px;font:29px Georgia,serif}
@@ -70,8 +70,4 @@ button:hover,.primary-action:hover,.pdf-action:hover,.primary-button:hover{filte
 .workspace-card>span:last-child{display:block;margin-top:22px;font-weight:800}
 .workspace-page>.workspace-tabs{width:100%;margin:0 0 25px}
 .profile-page>.workspace-tabs,.documents-page>.workspace-tabs,.task-page>.workspace-tabs,.settings-page>.workspace-tabs{max-width:1350px}
-.task-page .section-nav{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;margin:0 0 20px;padding:0;border:0;background:transparent;box-shadow:none}
-.task-page .section-nav a{width:auto;min-height:39px;padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--green);font-size:13px}
-.task-page .section-nav a[aria-expanded="true"]{border-color:#7aa48e;background:#e3f0e5}
-.task-page .section-nav svg{width:16px;height:16px}
 @media(max-width:800px){.workspace-cards{grid-template-columns:1fr}.workspace-card{min-height:auto}.workspace-hero{padding-top:35px}}
