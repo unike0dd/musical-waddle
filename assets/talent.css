@@ -411,3 +411,20 @@ button,.btn,.mini,.toggle{touch-action:manipulation}
  .history-item .history-delete{grid-column:2;justify-self:end;min-height:44px}
  .application-meta,.listpanel .row,.listpanel .links,.application-detail .row,.application-detail .links{flex-wrap:wrap}
 }
+
+/* Recruiter visibility in Arrange sections. Keep the master control tri-state. */
+.resume-toolbox .section-top{grid-template-columns:40px minmax(0,1fr) 44px}
+.resume-toolbox .section-top details>summary{min-height:44px}
+.resume-toolbox .section-top .section-actions{margin-top:2px}
+.resume-toolbox .section-checkbox{margin:0;justify-content:center}
+.resume-toolbox .sectionedit .entry-list{margin-left:-48px;width:calc(100% + 100px)}
+.resume-toolbox .resume-visibility{width:44px;height:44px;flex:none;align-items:center;justify-content:center}
+.resume-toolbox .resume-visibility input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;opacity:0;cursor:pointer;z-index:1}
+.resume-toolbox .resume-visibility>span{background:#707781;border-color:#707781;pointer-events:none}
+.resume-toolbox .resume-visibility>span:after{background:#fff}
+.resume-toolbox .resume-visibility input:checked+span{background:#15803d;border-color:#15803d}
+body.dark .resume-toolbox .resume-visibility>span{background:#78818b;border-color:#a4adb5}
+body.dark .resume-toolbox .resume-visibility input:checked+span{background:#22a854;border-color:#62d68d}
+body.dark .resume-toolbox .resume-visibility input:checked+span:after{background:#fff}
+.resume-toolbox .resume-visibility input:indeterminate+span:after{transform:translateX(8px);background:linear-gradient(#525962,#525962) center/10px 2px no-repeat white}
+@media(prefers-reduced-motion:reduce){.resume-toolbox .resume-visibility>span,.resume-toolbox .resume-visibility>span:after{transition:none}}
