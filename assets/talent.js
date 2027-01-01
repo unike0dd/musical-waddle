@@ -23,12 +23,12 @@ const fmt=(d,opt={month:'short',day:'numeric',year:'numeric'})=>new Date(d).toLo
 const hour=d=>fmt(d,{hour:'numeric',minute:'2-digit'}), stamp=d=>fmt(d)+' · '+hour(d);
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
 const jobs=[
- ['Cougars HR',['Operations coordinator','Coordinación de operaciones'],['Remote','Remoto']],
- ['Brightpath Co.',['Customer support specialist','Especialista en soporte al cliente'],['Hybrid','Híbrido']],
- ['Juniper Studio',['Project assistant','Asistente de proyectos'],['Remote','Remoto']],
- ['Marlin Works',['Client onboarding associate','Asistente de incorporación de clientes'],['Remote','Remoto']],
- ['Orilla Labs',['Office coordinator','Coordinación de oficina'],['On site','Presencial']],
- ['Aster Group',['Team assistant','Asistente de equipo'],['Hybrid','Híbrido']]
+ ['Cougars HR',['Operations coordinator','Coordinación de operaciones'],['Remote','Remoto'],['full','contract']],
+ ['Brightpath Co.',['Customer support specialist','Especialista en soporte al cliente'],['Hybrid','Híbrido'],['part','contract']],
+ ['Juniper Studio',['Project assistant','Asistente de proyectos'],['Remote','Remoto'],['part','project']],
+ ['Marlin Works',['Client onboarding associate','Asistente de incorporación de clientes'],['Remote','Remoto'],['full','project']],
+ ['Orilla Labs',['Office coordinator','Coordinación de oficina'],['On site','Presencial'],['full','contract']],
+ ['Aster Group',['Team assistant','Asistente de equipo'],['Hybrid','Híbrido'],['part','project']]
 ];
 const org=a=>jobs[a.id][0],job=a=>tr(jobs[a.id][1]),logo=a=>`<span class="logo l${a.id}">${org(a)[0]}</span>`,small=s=>`<small>${s}</small>`;
 const DAY=86400000,historyAfter=30*DAY,deleteAfter=180*DAY;
@@ -53,6 +53,7 @@ function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({profil
 function restoreState(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!x||!x.profile||!Array.isArray(x.sections)||x.sections.length!==7||!x.sections.every(s=>[0,1,2,3,4,5,6].includes(s.kind)&&Array.isArray(s.entries))||!Array.isArray(x.contacts)||!Array.isArray(x.apps))return;profile={...profile,...x.profile};sections=x.sections;contacts=contacts.map(base=>x.contacts.find(c=>c.key===base.key)||base);apps=x.apps.filter(a=>Number.isFinite(a.sent));if(x.privacy&&typeof x.privacy==='object')privacy={...privacy,...x.privacy};es=Boolean(x.es);dark=Boolean(x.dark);page=Number.isInteger(x.page)&&x.page>=0&&x.page<=17?x.page:0;if(page===3)page=14;applyRetention()}catch{}}
 
 function reset(){
+ jobChoices.clear();jobFiltersOpen=false;
  privacy={sharePicture:false,shareLocation:true,shareContact:true};
  if(uploadedPdfUrl)URL.revokeObjectURL(uploadedPdfUrl);uploadedPdf=null;uploadedPdfUrl='';
  page=focusId=filter=version=0;resumeExpanded=false;expandedId=null;returnPage=0;offer=3;selectedHistory.clear();
@@ -282,10 +283,74 @@ const sendButton=()=>btn('apply',t('Add résumé','Añadir currículum'),'btn pr
 function previewPanel(heading,body,action=''){
  return `<section class="panel"><h3>${heading}</h3><p>${body}</p>${action?`<div class="links">${action}</div>`:''}</section>`;
 }
+
+// Sample listings keep their existing IDs so submitted applications still match.
+const jobOptions=[
+ ['part','Part time','Medio tiempo'],['full','Full time','Tiempo completo'],
+ ['onsite','On site','Presencial'],['remote','Remote','Remoto'],
+ ['contract','Contract','Contrato'],['project','Project','Proyecto']
+];
+const jobChoices=new Set();
+let jobFiltersOpen=false;
+function jobMatches(item){
+ const locationKey={'Remote':'remote','On site':'onsite','Hybrid':'hybrid'}[item[2][0]];
+ const tags=[...item[3],locationKey];
+ // Alternatives within a pair, intersections between pairs.
+ return [['part','full'],['onsite','remote'],['contract','project']].every(pair=>
+   !pair.some(k=>jobChoices.has(k))||pair.some(k=>jobChoices.has(k)&&tags.includes(k))
+ );
+}
+function jobFilterBar(){
+ const title=t('Filter jobs','Filtrar empleos');
+ const buttons=jobOptions.map(([key,en,sp])=>`<button type="button" data-job-filter="${key}" aria-pressed="${jobChoices.has(key)}">${t(en,sp)}</button>`).join('');
+ return `<div class="jobs-tools">
+  <button type="button" id="jobs-toggle" aria-label="${title}" title="${title}" aria-controls="jobs-options" aria-expanded="${jobFiltersOpen}">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v2l-7 8v5l-4 2v-7L3 6Z"/></svg>
+   <b id="jobs-badge" ${jobChoices.size?'':'hidden'}>${jobChoices.size}</b>
+  </button>
+  <div class="jobs-mask"><div id="jobs-options" role="group" aria-label="${title}" ${jobFiltersOpen?'':'inert'}>${buttons}</div></div>
+ </div>`;
+}
+function jobResults(){
+ const matches=jobs.map((item,id)=>({item,id})).filter(({item})=>jobMatches(item));
+ const count=matches.length;
+ const cards=matches.map(({item,id})=>{
+   const terms=jobOptions.filter(([k])=>item[3].includes(k)).map(([,en,sp])=>t(en,sp));
+   return `<article class="panel job-result" data-job-id="${id}"><h3>${E(job({id}))}</h3><p>${E(org({id}))}</p><div class="job-terms">${[tr(item[2]),...terms].map(label=>tag(E(label))).join('')}</div><div class="links">${btn('page:1',t('View applications','Ver solicitudes'),'btn','next')}</div></article>`;
+ }).join('');
+ return {
+  count:count+' '+t(count===1?'job':'jobs',count===1?'empleo':'empleos'),
+  list:count?'<div class="preview-grid jobs-grid">'+cards+'</div>':empty(t('No jobs match these filters.','No hay empleos con estos filtros.'))
+ };
+}
+function jobsPage(){
+ const result=jobResults();
+ return `<div class="job-total"><span id="job-count" role="status" aria-live="polite" aria-atomic="true">${result.count}</span>
+ <button type="button" class="link" data-c="clearJobs" ${jobChoices.size?'':'hidden'}>${t('Clear filters','Borrar filtros')}</button></div>
+ <div id="job-results">${result.list}</div>`;
+}
+function setJobFilters(open){
+ const trigger=$('jobs-toggle'),options=$('jobs-options');
+ if(!trigger||!options)return;
+ jobFiltersOpen=open;
+ trigger.setAttribute('aria-expanded',String(open));
+ options.inert=!open;
+ if(!open)trigger.focus({preventScroll:true});
+}
+function updateJobFilters(){
+ for(const b of $('jobs-options').querySelectorAll('button'))b.setAttribute('aria-pressed',String(jobChoices.has(b.dataset.jobFilter)));
+ $('jobs-badge').textContent=jobChoices.size;
+ $('jobs-badge').hidden=!jobChoices.size;
+ const result=jobResults();
+ $('job-count').textContent=result.count;
+ document.querySelector('[data-c="clearJobs"]').hidden=!jobChoices.size;
+ $('job-results').innerHTML=result.list;
+}
 function previewPage(){
  const go=(index,label)=>btn('page:'+index,label,'btn','next');
  switch(page){
- case 7:return `<div class="preview-grid">${jobs.slice(0,4).map((item,id)=>previewPanel(E(job({id})),`${E(org({id}))} · ${E(tr(item[2]))}`,go(1,t('View applications','Ver solicitudes')))).join('')}</div><p class="small line">${t('Explore available roles.','Explora los puestos disponibles.')}</p>`;
+ case 7:return jobsPage();
  case 8:return `<div class="preview-grid">${previewPanel(t('Personal details','Datos personales'),t('Review the information used for your applications.','Revisa los datos que se usan en tus solicitudes.'),go(3,t('Open my profile','Abrir mi perfil')))}${previewPanel(t('Professional résumé','Currículum profesional'),t('Edit your sections, contact choices and résumé document.','Edita tus secciones, contactos y documento del currículum.'),go(4,t('Open résumé','Abrir currículum')))}</div>`;
  case 9:return `<div class="preview-grid">${previewPanel(t('Career conversations','Charlas profesionales'),t('Career sessions and registration will appear here when available.','Las charlas profesionales y sus inscripciones aparecerán aquí cuando estén disponibles.'))}${previewPanel(t('Interview readiness','Preparación para entrevistas'),t('Topics could include preparation, schedules and follow-up.','Los temas podrían incluir preparación, horarios y seguimiento.'))}</div>`;
  case 10:return `<div class="preview-grid">${previewPanel(t('Build your résumé','Prepara tu currículum'),t('Practice writing a clear summary and describing relevant experience.','Practica la redacción de un resumen claro y de tu experiencia relevante.'),go(4,t('Open résumé','Abrir currículum')))}${previewPanel(t('Prepare for interviews','Prepárate para entrevistas'),t('Review invitations and choose a time that works for you.','Revisa invitaciones y elige una hora conveniente.'),go(2,t('Open interviews','Abrir entrevistas')))}</div>`;
@@ -306,7 +371,7 @@ function render(){
  scheduleRetention();
  let count=pending().length,sectionsNav=names(),name=profile.first;
  let hero=[t('Welcome back, ','Hola, ')+E(name)+'.',t('My applications','Mis solicitudes'),t('Interviews','Entrevistas'),t('My profile','Mi perfil'),t('Professional profile document','Documento de perfil profesional'),t('Application history','Historial de solicitudes'),current()?job(current()):t('Application unavailable','Solicitud no disponible')][page]||sectionsNav[page];
- let description=[count?t('You have an interview invitation waiting for your reply.','Tienes una invitación a entrevista por responder.'):t('You’re up to date. No invitations need a reply.','Estás al día. No tienes invitaciones por responder.'),t('Select a position to see its progress and the résumé you sent.','Elige un puesto para ver su avance y el currículum enviado.'),t('All dates and times use your device’s time zone.','Todas las fechas y horas usan la zona horaria del dispositivo.'),t('Choose the details you want to include in new applications.','Elige los datos para tus próximas solicitudes.'),t('Arrange your sections, review the document and save it as a PDF.','Organiza tus secciones, revisa el documento y guárdalo como PDF.'),t('Applications move here after 30 days and are removed after 180 days from submission.','Las solicitudes pasan aquí después de 30 días y se eliminan después de 180 días desde el envío.'),current()?org(current()):''][page]||t('Explore this part of your professional workspace.','Explora esta parte de tu espacio profesional.');
+ let description=page===7?t('Find jobs by schedule, location and type of work.','Busca empleos por horario, modalidad y tipo de trabajo.'):[count?t('You have an interview invitation waiting for your reply.','Tienes una invitación a entrevista por responder.'):t('You’re up to date. No invitations need a reply.','Estás al día. No tienes invitaciones por responder.'),t('Select a position to see its progress and the résumé you sent.','Elige un puesto para ver su avance y el currículum enviado.'),t('All dates and times use your device’s time zone.','Todas las fechas y horas usan la zona horaria del dispositivo.'),t('Choose the details you want to include in new applications.','Elige los datos para tus próximas solicitudes.'),t('Arrange your sections, review the document and save it as a PDF.','Organiza tus secciones, revisa el documento y guárdalo como PDF.'),t('Applications move here after 30 days and are removed after 180 days from submission.','Las solicitudes pasan aquí después de 30 días y se eliminan después de 180 días desde el envío.'),current()?org(current()):''][page]||t('Explore this part of your professional workspace.','Explora esta parte de tu espacio profesional.');
  const navOrder=[0,17,1,12,8,11,5,13,2,7,10,4,9],navIcons={17:'person',0:'home',1:'bag',12:'help',8:'doc',11:'person',5:'history',13:'lock',2:'cal',7:'bag',10:'doc',4:'doc',9:'cal'};
  let nav=navOrder.map(i=>btn('page:'+i,sectionsNav[i]+(i===2&&count?`<b>${count}</b>`:''),page===i?'active':'',navIcons[i],page===i?'aria-current="page"':'')).join('');
  const quick='<nav id="quick" aria-label="'+t('Workspace shortcuts','Accesos directos')+'">'+[0,1,2,4,5].map(i=>btn('page:'+i,i===0?t('Home','Inicio'):i===1?t('Application','Solicitud'):i===2?t('Interview','Entrevista'):i===4?t('Resume','Currículum'):sectionsNav[i],'','',i===page?'aria-current="page"':'')).join('')+'</nav>';
@@ -317,11 +382,12 @@ function render(){
  document.body.classList.toggle('dark',dark);
  document.body.classList.remove('menu-open');
  $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">${t('Main menu','Menú principal')}<button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav></div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}</div></header>
- <div class="wide"><div class="hero row ${page===0?'overview':''}"><div><span class="over">${page===4?t('Documents','Documentos'):t('Professional Workspace','Espacio profesional')}</span><h1 id="heading" tabindex="-1">${hero}</h1>${page===0?'<p class="replyline">'+ic(count?'cal':'ok')+description+'</p>':'<p>'+description+'</p>'}</div></div>
+ <div class="wide"><div class="hero row ${page===0?'overview':page===7?'jobs-hero':''}"><div><span class="over">${page===4?t('Documents','Documentos'):t('Professional Workspace','Espacio profesional')}</span><h1 id="heading" tabindex="-1">${hero}</h1>${page===0?'<p class="replyline">'+ic(count?'cal':'ok')+description+'</p>':'<p>'+description+'</p>'}</div>${page===7?jobFilterBar():''}</div>
  ${quick}
  ${page===0?`<section class="panel welcome-panel"><h2>${t('Professional workspace','Espacio profesional')}</h2><p>${t('Choose a section above to continue.','Elige una sección arriba para continuar.')}</p></section>`:page===14?settingsExtras()+profileView():page===4?resumeView():page>=7?previewPage():dashboard()}<footer class="footnote">${info()} ${resetButton}</footer></div></main>`
  const all=$('show-all-sections');if(all)all.indeterminate=sections.some(section=>section.show)&&!sections.every(section=>section.show);
  const quickNav=$('quick'),activeQuick=quickNav?.querySelector('[aria-current="page"]');
+ if(page===7&&quickNav)quickNav.scrollLeft=quickNav.scrollWidth;
  if(activeQuick&&quickNav.scrollWidth>quickNav.clientWidth)quickNav.scrollLeft=Math.max(0,activeQuick.offsetLeft-(quickNav.clientWidth-activeQuick.offsetWidth)/2);
  saveState();
 }
@@ -368,10 +434,11 @@ function act(cmd){
  let draft=page===14?Object.fromEntries(['first','last','title','city','address','email'].map(k=>[k,$(k).value])):null;
  let contactDraft=page===14?Object.fromEntries(contacts.map(c=>[c.key,document.querySelector('[data-contact="'+c.key+'"]').value])):null,visible=page===14&&$('share').checked;
  es=!es;render();if(draft){for(const [k,v] of Object.entries(draft))$(k).value=v;for(const [k,v] of Object.entries(contactDraft))document.querySelector('[data-contact="'+k+'"]').value=v;$('share').checked=visible}return;}
- case 'logout':page=16;render();return;
+ case 'logout':jobChoices.clear();jobFiltersOpen=false;page=16;render();return;
  case 'themeConfig':dark=!dark;render();return;
  case 'languageConfig':es=!es;render();return;
- case 'page':if(n===3)n=14;page=n;filter=0;expandedId=null;if(n===0)focusId=(pending()[0]||live()[0])?.id;if(n===2)focusId=(pending()[0]||invites()[0])?.id;top=true;break;
+ case 'clearJobs':jobChoices.clear();updateJobFilters();$('jobs-toggle').focus({preventScroll:true});return;
+ case 'page':if(n!==7)jobFiltersOpen=false;if(n===3)n=14;page=n;filter=0;expandedId=null;if(n===0)focusId=(pending()[0]||live()[0])?.id;if(n===2)focusId=(pending()[0]||invites()[0])?.id;top=true;break;
  case 'expand':expandedId=expandedId===n?null:n;break;
  case 'view':if(!apps.some(x=>x.id===n))return;returnPage=page;focusId=n;page=6;expandedId=null;top=true;break;
  case 'back':page=returnPage===6?1:returnPage;expandedId=focusId;top=true;break;
@@ -468,6 +535,7 @@ document.addEventListener('keydown',e=>{
    reorderSection(from,to);
    return;
  }
+ if(page===7&&jobFiltersOpen&&e.key==='Escape'&&!document.body.classList.contains('menu-open')&&!modal.open){e.preventDefault();setJobFilters(false);return}
  if(!document.body.classList.contains('menu-open'))return;
  if(e.key==='Escape'){e.preventDefault();setMenu(false);return}
  if(e.key!=='Tab')return;
@@ -483,6 +551,15 @@ document.addEventListener('click',e=>{
  const help=e.target.closest('[data-help]');
  if(help){const wrap=help.closest('.help-wrap'),wasOpen=wrap.classList.contains('open');document.querySelectorAll('.help-wrap.open').forEach(x=>{x.classList.remove('open');x.querySelector('[data-help]').setAttribute('aria-expanded','false')});wrap.classList.toggle('open',!wasOpen);help.setAttribute('aria-expanded',String(!wasOpen));return}
  if(!e.target.closest('.help-wrap'))document.querySelectorAll('.help-wrap.open').forEach(x=>{x.classList.remove('open');x.querySelector('[data-help]').setAttribute('aria-expanded','false')});
+ if(page===7){
+  if(e.target.closest('#jobs-toggle')){setJobFilters(!jobFiltersOpen);return}
+  const option=e.target.closest('[data-job-filter]');
+  if(option){
+   const key=option.dataset.jobFilter;
+   if(jobChoices.has(key))jobChoices.delete(key);else jobChoices.add(key);
+   updateJobFilters();return;
+  }
+ }
  const b=e.target.closest('[data-c]');
  if(!b||b.disabled)return;
  if(open)setMenu(false);
