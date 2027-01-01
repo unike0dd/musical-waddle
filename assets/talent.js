@@ -50,7 +50,7 @@ const sampleNow=()=>new Date();
 function relative(days,h,m){let d=sampleNow();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return +d}
 function copy(){return JSON.parse(JSON.stringify({profile,sections:sections.filter(s=>s.show&&(s.entries?s.entries.some(e=>s.kind===2?tr(e.skill).trim():Object.values(e).some(v=>tr(v).trim())):tr(s.value).trim())),contacts:contacts.filter(c=>c.show&&c.value.trim())}))}
 function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({profile,sections,contacts,apps,privacy,es,dark,page}))}catch{}}
-function restoreState(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!x||!x.profile||!Array.isArray(x.sections)||x.sections.length!==7||!x.sections.every(s=>[0,1,2,3,4,5,6].includes(s.kind)&&Array.isArray(s.entries))||!Array.isArray(x.contacts)||!Array.isArray(x.apps))return;profile={...profile,...x.profile};sections=x.sections;contacts=x.contacts;apps=x.apps.filter(a=>Number.isFinite(a.sent));if(x.privacy&&typeof x.privacy==='object')privacy={...privacy,...x.privacy};es=Boolean(x.es);dark=Boolean(x.dark);page=Number.isInteger(x.page)&&x.page>=0&&x.page<=17?x.page:0;if(page===3)page=14;applyRetention()}catch{}}
+function restoreState(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!x||!x.profile||!Array.isArray(x.sections)||x.sections.length!==7||!x.sections.every(s=>[0,1,2,3,4,5,6].includes(s.kind)&&Array.isArray(s.entries))||!Array.isArray(x.contacts)||!Array.isArray(x.apps))return;profile={...profile,...x.profile};sections=x.sections;contacts=contacts.map(base=>x.contacts.find(c=>c.key===base.key)||base);apps=x.apps.filter(a=>Number.isFinite(a.sent));if(x.privacy&&typeof x.privacy==='object')privacy={...privacy,...x.privacy};es=Boolean(x.es);dark=Boolean(x.dark);page=Number.isInteger(x.page)&&x.page>=0&&x.page<=17?x.page:0;if(page===3)page=14;applyRetention()}catch{}}
 
 function reset(){
  privacy={sharePicture:false,shareLocation:true,shareContact:true};
@@ -62,7 +62,8 @@ function reset(){
  {key:'instagram',name:['Instagram','Instagram'],value:'',show:false},
  {key:'x',name:['X','X'],value:'',show:false},
  {key:'facebook',name:['Facebook','Facebook'],value:'',show:false},
- {key:'whatsapp',name:['WhatsApp','WhatsApp'],value:'',show:false}
+ {key:'whatsapp',name:['WhatsApp','WhatsApp'],value:'',show:false},
+ {key:'linkedin',name:['LinkedIn','LinkedIn'],value:'',show:false}
  ];
  sections=[
  [['Professional summary','Resumen profesional'],['I coordinate schedules, keep project records current and help remote teams respond to customers in English and Spanish.','Coordino agendas, mantengo actualizados los registros de proyectos y ayudo a equipos remotos a atender a clientes en inglés y español.'],true],
@@ -169,6 +170,7 @@ function skillPreview(s){
 }
 function socialIcon(key){
  const paths={
+ linkedin:'<rect x="2.5" y="2.5" width="19" height="19" rx="3"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><path stroke-width="2.3" d="M7.5 11v6.2M11.5 11v6.2m0-3.3c0-4.4 5.5-4.4 5.5-.4v3.7"/>',
  instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/>',
  x:'<path d="M4 3h4l12 18h-4zM20 3 4 21"/>',
  facebook:'<path d="M15 21v-8h3l.5-3H15V8c0-1.4.6-2 2-2h2V3h-3c-3 0-4.5 2-4.5 5v2H9v3h2.5v8"/>',
@@ -177,8 +179,22 @@ function socialIcon(key){
  };
  return paths[key]?`<span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${paths[key]}</svg></span>`:'';
 }
+const linkedInHint=()=>t('Enter a LinkedIn username or a profile URL like linkedin.com/in/your-name.','Escribe un usuario de LinkedIn o una URL de perfil como linkedin.com/in/tu-nombre.');
 function socialHref(key,value){
  const raw=String(value||'').trim();
+ if(key==='linkedin'){
+   let slug=raw.replace(/^@/,'');
+   if(raw.includes('/')){
+     try{
+       const url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+       if(!/^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/i.test(url.hostname)||url.username||url.password||url.port)return '';
+       const match=url.pathname.match(/^\/in\/([^/]+)\/?$/i);
+       if(!match)return '';
+       slug=decodeURIComponent(match[1]);
+     }catch{return ''}
+   }
+   return /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*$/u.test(slug)?'https://www.linkedin.com/in/'+encodeURIComponent(slug)+'/':'';
+ }
  if(key==='whatsapp'){
    const digits=raw.replace(/[^0-9]/g,'');
    return /^[0-9]{7,15}$/.test(digits)?`https://wa.me/${digits}`:'';
@@ -241,7 +257,7 @@ function field(k,label,v,type='text',required=true){
 }
 function settingsExtras(){return `<section class="panel identity-settings"><div class="identity-layout"><div class="identity-picture-area"><span class="over">${t('Profile identity','Identidad del perfil')}</span><h2>${E(profile.first||'')} ${E(profile.last||'')}</h2><label class="photo-upload" for="profile-photo-input">${photoUrl?`<img src="${E(photoUrl)}" alt="${t('Profile picture','Foto del perfil')}">`:`<span aria-hidden="true">${ic('up')}</span>`}<strong>${t('Upload your picture','Sube tu foto')}</strong><small>${t('JPEG, PNG or WebP · up to 5 MB','JPEG, PNG o WebP · hasta 5 MB')}</small><input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><p class="small identity-picture-note">${t('Your picture and selected details can appear on your professional résumé.','Tu foto y los datos elegidos pueden aparecer en tu currículum profesional.')}</p>${photoUrl?btn('removePhoto',t('Remove picture','Quitar foto'),'mini'):''}</div><div class="identity-guidance"><div><span class="over">${t('Professional details','Datos profesionales')}</span><h2>${t('Choose what companies see','Elige qué ven las empresas')}</h2><p>${t('Add your information, then switch on or off the details you want to share.','Añade tu información y activa o desactiva los datos que quieras compartir.')}</p></div><div class="visibility-row"><span>${t('Show picture to recruiters','Mostrar foto a reclutadores')}</span><label class="switch"><input type="checkbox" data-privacy="sharePicture" ${privacy.sharePicture?'checked':''} aria-label="${t('Show picture to recruiters','Mostrar foto a reclutadores')}"><span></span></label></div></div></div></section>`}
 function settingsContactRow(c){
- return `<div class="detail-row"><label for="settings-contact-${c.key}" class="contact-label">${socialIcon(c.key)}${tr(c.name)}</label><input id="settings-contact-${c.key}" type="${c.key==='phone'||c.key==='whatsapp'?'tel':'text'}" data-contact="${c.key}" value="${E(c.value)}" placeholder="${c.key==='phone'||c.key==='whatsapp'?'+593 00 000 0000':'@username or https://…'}" maxlength="200" autocomplete="off"><label class="switch"><input type="checkbox" data-contact-show="${c.key}" ${c.show?'checked':''} aria-label="${t('Show','Mostrar')} ${tr(c.name)} ${t('to recruiters','a reclutadores')}"><span></span></label></div>`
+ return `<div class="detail-row"><label for="settings-contact-${c.key}" class="contact-label">${socialIcon(c.key)}${tr(c.name)}</label><input id="settings-contact-${c.key}" type="${c.key==='phone'||c.key==='whatsapp'?'tel':'text'}" data-contact="${c.key}" value="${E(c.value)}" placeholder="${c.key==='linkedin'?t('username or linkedin.com/in/…','usuario o linkedin.com/in/…'):c.key==='phone'||c.key==='whatsapp'?'+593 00 000 0000':'@username or https://…'}" maxlength="200" autocomplete="off"><label class="switch"><input type="checkbox" data-contact-show="${c.key}" ${c.show?'checked':''} aria-label="${t('Show','Mostrar')} ${tr(c.name)} ${t('to recruiters','a reclutadores')}"><span></span></label></div>`
 }
 function profileView(){
  const f=profile;
@@ -251,11 +267,11 @@ function profileView(){
  return `<section class="panel professional-details"><div class="details-header"><span class="visibility-heading">${t('Recruiters see','Visible a reclutadores')}</span></div><div class="detail-list">${fields}${settingsContactRow(contacts.find(c=>c.key==='phone'))}${email}${contacts.filter(c=>c.key!=='phone').map(settingsContactRow).join('')}</div><p class="small" id="contact-validation" role="status"></p><div class="actions">${btn('save',t('Save details','Guardar datos'),'btn primary','ok')}</div><p class="small" id="validation" role="status"></p></section>`
 }
 const resumeWidthText=()=>resumeExpanded?t('Minimize','Reducir'):t('Extend','Ampliar');
-const contactFieldLabel=key=>key==='phone'?t('Number','Número'):key==='whatsapp'?t('WhatsApp number','Número de WhatsApp'):t('Username or URL','Usuario o URL');
+const contactFieldLabel=key=>key==='linkedin'?t('LinkedIn username or URL','Usuario o URL de LinkedIn'):key==='phone'?t('Number','Número'):key==='whatsapp'?t('WhatsApp number','Número de WhatsApp'):t('Username or URL','Usuario o URL');
 function resumeView(){
  const contactRows=contacts.map(c=>`<div class="contact-row">
  <span class="contact-label">${socialIcon(c.key)}${tr(c.name)}</span>
- <label>${contactFieldLabel(c.key)}<input type="${c.key==='phone'||c.key==='whatsapp'?'tel':'text'}" ${c.key==='phone'||c.key==='whatsapp'?'inputmode="tel"':''} id="contact-${c.key}" data-contact="${c.key}" value="${E(c.value)}" placeholder="${c.key==='phone'||c.key==='whatsapp'?'+593 00 000 0000':'https://… or @username'}" maxlength="200" autocomplete="off"></label>
+ <label>${contactFieldLabel(c.key)}<input type="${c.key==='phone'||c.key==='whatsapp'?'tel':'text'}" ${c.key==='phone'||c.key==='whatsapp'?'inputmode="tel"':''} id="contact-${c.key}" data-contact="${c.key}" value="${E(c.value)}" placeholder="${c.key==='linkedin'?t('username or linkedin.com/in/…','usuario o linkedin.com/in/…'):c.key==='phone'||c.key==='whatsapp'?'+593 00 000 0000':'https://… or @username'}" maxlength="200" autocomplete="off"></label>
  <label class="contact-toggle">${t('Include','Incluir')}<span class="switch resume-visibility"><input type="checkbox" role="switch" data-contact-show="${c.key}" aria-label="${t('Include','Incluir')} · ${E(tr(c.name))}" aria-describedby="contact-note-${c.key}" ${c.show&&c.value.trim()?'checked':''}><span aria-hidden="true"></span></span></label>
  <small class="contact-note" id="contact-note-${c.key}" role="status"></small></div>`).join('');
  const upload=`<div class="upload-card"><span class="over">${t('Uploaded résumé','Currículum cargado')}</span><h3>${t('Add your PDF','Añade tu PDF')}</h3><p>${t('Keep an existing résumé alongside the document created here. The file stays in this tab.','Conserva un currículum existente junto al documento creado aquí. El archivo permanece en esta pestaña.')}</p><input class="sr-only" type="file" id="uploaded-resume" accept=".pdf,application/pdf"><label class="btn" for="uploaded-resume">${ic('up')}${t('Upload résumé PDF','Cargar currículum PDF')}</label><span class="upload-meta">${t('PDF only · 10 MB maximum · Stored in this tab','Solo PDF · Máximo 10 MB · Guardado en esta pestaña')}</span><p id="upload-status" role="status" class="small"></p>${uploadedPdf?`<div class="upload-current"><strong>${E(uploadedPdf.name)}</strong>${uploadedPdfUrl?`<a href="${E(uploadedPdfUrl)}" target="_blank" rel="noopener noreferrer">${t('Open uploaded PDF','Abrir PDF cargado')}</a>`:''}${btn('removePdf',t('Remove PDF','Quitar PDF'),'link')}</div>`:''}<div class="upload-actions">${btn('printResume',t('Save PDF','Guardar PDF'),'btn save-pdf','doc',`aria-label="${t('Print or save professional résumé as PDF','Imprimir o guardar currículum profesional como PDF')}" title="${t('Open print dialog to save as PDF','Abrir impresión para guardar como PDF')}"`)}</div></div>`;
@@ -493,12 +509,14 @@ document.addEventListener('input',e=>{
    if(contact){
      contact.value=el.value.trim();
      if(Object.hasOwn(profile,contact.key))profile[contact.key]=contact.value;
-     const row=el.closest('.contact-row');
+     const row=el.closest('.contact-row,.detail-row');
      if(row){
-       row.querySelector('.contact-note').textContent='';
-       if(!contact.value){contact.show=false;row.querySelector('[data-contact-show]').checked=false}
+       const feedback=row.querySelector('.contact-note')||$('contact-validation');
+       const invalid=contact.key==='linkedin'&&contact.value&&!socialHref(contact.key,contact.value);
+       if(feedback)feedback.textContent=invalid?linkedInHint():'';
+       if(!contact.value||invalid){contact.show=false;row.querySelector('[data-contact-show]').checked=false}
      }
-     $('cv').innerHTML=doc(copy())
+     if($('cv'))$('cv').innerHTML=doc(copy())
    }
  }
  if(el.id==='share'){profile.share=el.checked;if(!$('email')?.value.trim()&&el.checked){el.checked=false;profile.share=false;$('contact-validation').textContent=t('Add an email before showing it.','Añade un correo antes de mostrarlo.')}}
@@ -507,7 +525,8 @@ document.addEventListener('input',e=>{
    if(contact){
      const feedback=el.closest('.contact-row')?.querySelector('.contact-note')||$('contact-validation');
      if(el.checked&&!contact.value.trim()){el.checked=false;feedback.textContent=t('Add a URL, username or number before including this contact.','Añade URL, usuario o número antes de incluir este contacto.');return}
-     contact.show=el.checked;feedback.textContent='';$('cv').innerHTML=doc(copy())
+     if(el.checked&&contact.key==='linkedin'&&!socialHref(contact.key,contact.value)){el.checked=false;feedback.textContent=linkedInHint();return}
+     contact.show=el.checked;feedback.textContent='';if($('cv'))$('cv').innerHTML=doc(copy())
    }
  }
  if(el.dataset.historyCheck!==undefined){
