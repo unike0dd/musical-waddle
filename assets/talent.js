@@ -52,115 +52,7 @@ function copy(){return JSON.parse(JSON.stringify({profile,sections:sections.filt
 function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({profile,sections,contacts,apps,privacy,es,dark,page}))}catch{}}
 function restoreState(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!x||!x.profile||!Array.isArray(x.sections)||x.sections.length!==7||!x.sections.every(s=>[0,1,2,3,4,5,6].includes(s.kind)&&Array.isArray(s.entries))||!Array.isArray(x.contacts)||!Array.isArray(x.apps))return;profile={...profile,...x.profile};sections=x.sections;contacts=x.contacts;apps=x.apps.filter(a=>Number.isFinite(a.sent));if(x.privacy&&typeof x.privacy==='object')privacy={...privacy,...x.privacy};es=Boolean(x.es);dark=Boolean(x.dark);page=Number.isInteger(x.page)&&x.page>=0&&x.page<=17?x.page:0;if(page===3)page=14;applyRetention()}catch{}}
 
-// Public preview only. Compute workspace signals from the visible sample rows.
-// Network counters stay unavailable until a user explicitly opens an example.
-function workspaceChecks(source,openItem){
- let active='',examples=false,seen=new Set();
- const kinds=['transit','traffic','notifications'];
- const paths=['M3 7h17l-4-4m5 14H4l4 4','M2 12h5l3-8 4 16 3-8h5','M18 9a6 6 0 1 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20q2 3 4 0'];
- const glyph=i=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';
- const safe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
- const lang=(a,b)=>es?b:a;
- const labels=()=>[lang('Transit','Tránsito'),lang('Traffic','Tráfico'),lang('Notifications','Notificaciones')];
- const root=()=>document.getElementById('work-checks');
- const label=()=>lang('Workspace checks','Controles del espacio');
- const stamp=ms=>new Date(ms).toLocaleString(es?'es-EC':'en-US',{dateStyle:'medium',timeStyle:'short'});
- const stat=(k,n)=>'<div><span>'+k+'</span><b>'+n+'</b></div>';
- const grid=s=>'<div class="wc-stats">'+s+'</div>';
- const command=(cmd,title,extra='')=>'<button type="button" data-check="'+cmd+'" '+extra+'>'+title+'</button>';
- const frame=()=>'<section id="work-checks" aria-label="'+label()+'"></section>';
- function menu(){
-  return '<div class="wc-menu"><strong>'+label()+'</strong>'+kinds.map((k,i)=>command(k,glyph(i)+labels()[i],'data-jump-check')).join('')+'</div>';
- }
- function update(){
-  const host=root();if(!host)return;
-  const {rows,actions,scope,surface}=source();
-  const notices=rows.filter(r=>r.notice).sort((a,b)=>b.at-a.at);
-  const unread=notices.filter(r=>!seen.has(r.key));
-  const pending=rows.filter(r=>r.pending).length;
-  const names=labels();
-  const sample=lang('Preview','Vista previa');
-  const badges=[rows.length,examples&&active==='traffic'?lang('Example','Ejemplo'):'—',unread.length];
-  const nav='<div class="wc-bar">'+kinds.map((k,i)=>command(k,glyph(i)+'<span>'+names[i]+'</span><b>'+badges[i]+'</b>','aria-controls="wc-detail" aria-expanded="'+(k===active)+'"')).join('')+'</div>';
-  let content='';
-  function line(r,title,note,isNotice){
-   const fresh=isNotice&&!seen.has(r.key);
-   return '<div class="wc-line"><div><strong>'+(fresh?'<i aria-label="'+lang('Unread','Sin leer')+'"></i>':'')+safe(title)+'</strong><small>'+safe(note)+(r.at?' · '+stamp(r.at):'')+'</small></div>'+command('open',lang('View','Ver')+' →','data-item="'+Number(r.id)+'" aria-label="'+lang('View','Ver')+' '+safe(r.name)+'"')+'</div>';
-  }
-  if(active==='transit'){
-   content=grid(stat(lang('Received','Recibidas'),rows.length-pending)+stat(lang('Awaiting receipt','Sin confirmar'),pending)+stat(lang('Actions','Acciones'),actions.length));
-   content+='<p>'+lang('Delivery status for sample applications. Actions are counted separately.','Estado de entrega de solicitudes de ejemplo. Las acciones se cuentan por separado.')+'</p>';
-   content+=rows.map(r=>line(r,r.name,(r.pending?lang('Awaiting receipt','En espera de confirmación'):lang('Received','Recibida'))+' · '+r.state,false)).join('')||'<p>'+lang('No active applications.','No hay solicitudes activas.')+'</p>';
-   if(actions.length)content+='<h3>'+lang('Action history','Historial de acciones')+'</h3>'+actions.map(a=>line(a,a.name,a.state,false)).join('');
-  }
-  if(active==='traffic'){
-   const dash='—',ex=examples;
-   const metric=(name,value)=>stat(name,ex?value:dash);
-   content='<p>'+lang('Live traffic is unavailable in this public preview.','El tráfico en vivo no está disponible en esta vista pública.')+'</p>'+command('example',ex?lang('Hide example','Ocultar ejemplo'):lang('Show example','Mostrar ejemplo'),'aria-pressed="'+ex+'"');
-   if(ex)content+='<p><strong>'+lang('Illustrative values only · No live measurements','Solo valores de ejemplo · Sin mediciones en vivo')+'</strong></p>';
-   content+='<h3>'+lang('HTTP requests','Solicitudes HTTP')+' · '+safe(surface)+'</h3><p>'+lang('One hour, allowing five minutes for reporting.','Una hora con cinco minutos de margen para el informe.')+'</p>';
-   content+=grid(metric(lang('Requests','Solicitudes'),240)+metric('4xx',4)+metric('5xx',1));
-   content+='<h3>'+lang('Worker communication · 7 days','Comunicación entre Workers · 7 días')+'</h3>';
-   content+=grid(metric(lang('Attempts','Intentos'),96)+metric(lang('Denied','Denegados'),2)+metric(lang('Errors','Errores'),1)+metric(lang('Mean time','Tiempo medio'),'74 ms'));
-  }
-  if(active==='notifications'){
-   if(unread.length)content+=command('read',lang('Mark all as read','Marcar todo como leído'));
-   content+=notices.map(r=>line(r,r.notice,r.name,true)).join('')||'<p>'+lang('No notifications for this view.','No hay notificaciones para esta vista.')+'</p>';
-   content+='<p>'+lang('Delivery alerts · Live status unavailable. Preview actions do not send messages.','Alertas de entrega · Estado en vivo no disponible. Esta vista no envía mensajes.')+'</p>';
-  }
-  host.innerHTML=nav+'<div id="wc-detail" '+(active?'':'hidden')+'><div class="wc-head"><h2>'+(names[kinds.indexOf(active)]||'')+' · '+sample+'</h2>'+command('close','×','aria-label="'+lang('Close','Cerrar')+'"')+'</div><small>'+safe(scope)+'</small>'+content+'</div>';
- }
- function clear(){active='';examples=false}
- function reset(){clear();seen.clear()}
- document.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-check]');if(!b)return;
-  const cmd=b.dataset.check,previous=active,jump=b.hasAttribute('data-jump-check');
-  if(jump)closeCheckMenu();
-  if(kinds.includes(cmd)){active=jump||active!==cmd?cmd:'';examples=false}
-  if(cmd==='close')clear();
-  if(cmd==='example')examples=!examples;
-  if(cmd==='read')source().rows.filter(r=>r.notice).forEach(r=>seen.add(r.key));
-  if(cmd==='open'){
-   const r=source().rows.find(r=>r.id===Number(b.dataset.item));
-   if(!r)return;
-   if(active==='notifications')seen.add(r.key);
-   clear();openItem(r.id);return;
-  }
-  update();
-  const host=root();if(!host)return;
-  const target=host.querySelector('[data-check="'+(cmd==='example'?cmd:active||previous)+'"]');
-  target?.focus({preventScroll:true});
-  if(jump||cmd==='close'||cmd==='read')host.scrollIntoView({block:'start'});
- });
- return {frame,menu,update,clear,reset};
-}
-
-function closeCheckMenu(){setMenu(false)}
-function talentSignals(){
- const list=page===6?(current()?[current()]:[]):page===5?apps.filter(a=>a.archived):page===2?invites():page===1&&filter?live().filter(a=>filter===1?needs(a):a.stage===3):live();
- const label=a=>job(a)+' · '+org(a);
- const rows=list.map(a=>({
-  id:a.id,name:label(a),pending:!!a.fresh,at:a.changed||a.event||a.sent,
-  key:[a.id,a.sent,a.stage,a.reply,a.changed].join('-'),
-  state:a.fresh?t('Résumé added locally','Currículum añadido localmente'):response(a),
-  notice:a.archived?'':needs(a)?t('Interview reply needed','Responde a la entrevista'):a.fresh?t('Résumé awaiting confirmation','Currículum pendiente de confirmación'):response(a)
- }));
- const actions=[];
- for(const a of list){
-  if(!a.fresh)actions.push({id:a.id,name:label(a),at:a.event,state:a.meet?t('Invitation received','Invitación recibida'):steps()[a.stage]});
-  if(a.changed)actions.push({id:a.id,name:label(a),at:a.changed,state:response(a)});
- }
- return {scope:page===5?names()[5]:page===2?names()[2]:page===6?names()[6]:t('My applications','Mis solicitudes'),surface:'Talent',rows,actions:actions.sort((a,b)=>b.at-a.at)};
-}
-const checks=workspaceChecks(talentSignals,id=>{
- const previous=page;
- if(previous!==6)returnPage=[1,2,5].includes(previous)?previous:1;
- page=6;focusId=id;expandedId=null;render();
- const dest=document.querySelector('.application-detail');
- if(dest){dest.tabIndex=-1;dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'})}
-});
 function reset(){
- checks.reset();
  privacy={sharePicture:false,shareLocation:true,shareContact:true};
  if(uploadedPdfUrl)URL.revokeObjectURL(uploadedPdfUrl);uploadedPdf=null;uploadedPdfUrl='';
  page=focusId=filter=version=0;resumeExpanded=false;expandedId=null;returnPage=0;offer=3;selectedHistory.clear();
@@ -407,12 +299,10 @@ function render(){
  document.documentElement.lang=es?'es':'en';
  document.body.classList.toggle('dark',dark);
  document.body.classList.remove('menu-open');
- $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">${t('Main menu','Menú principal')}<button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav>${checks.menu()}</div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}</div></header>
+ $('app').innerHTML=`<button type="button" id="hamburger" aria-expanded="false" aria-controls="drawer" aria-label="${t('Open menu','Abrir menú')}">${ic('menu')}</button><div id="shade" aria-hidden="true"></div><aside id="drawer" aria-hidden="true" inert><div class="brand">${t('Main menu','Menú principal')}<button type="button" class="drawer-close" data-c="closeMenu" aria-label="${t('Close menu','Cerrar menú')}">${ic('x')}</button></div><div class="drawer-main"><span class="over">${t('My workspace','Mi espacio')}</span><nav aria-label="Talent">${nav}</nav></div><div class="foot">${settingsMenu}</div></aside><main id="workspace"><header class="top"><div class="header-brand">Gabo Services</div><div class="header-actions">${btn('page:14',t('Profile','Perfil'),'header-link')}${btn('page:0',t('Workspace','Espacio de trabajo'),'header-link')}${btn('language',es?'EN':'ES','toggle','',`aria-label="${es?'English':'Español'}"`)}${btn('theme',dark?t('Light','Claro'):t('Dark','Oscuro'),'toggle',dark?'sun':'moon')}</div></header>
  <div class="wide"><div class="hero row ${page===0?'overview':''}"><div><span class="over">${page===4?t('Documents','Documentos'):t('Professional Workspace','Espacio profesional')}</span><h1 id="heading" tabindex="-1">${hero}</h1>${page===0?'<p class="replyline">'+ic(count?'cal':'ok')+description+'</p>':'<p>'+description+'</p>'}</div></div>
  ${quick}
- ${checks.frame()}
  ${page===0?`<section class="panel welcome-panel"><h2>${t('Professional workspace','Espacio profesional')}</h2><p>${t('Choose a section above to continue.','Elige una sección arriba para continuar.')}</p></section>`:page===14?settingsExtras()+profileView():page===4?resumeView():page>=7?previewPage():dashboard()}<footer class="footnote">${info()} ${resetButton}</footer></div></main>`
- checks.update();
  const all=$('show-all-sections');if(all)all.indeterminate=sections.some(section=>section.show)&&!sections.every(section=>section.show);
  const quickNav=$('quick'),activeQuick=quickNav?.querySelector('[aria-current="page"]');
  if(activeQuick&&quickNav.scrollWidth>quickNav.clientWidth)quickNav.scrollLeft=Math.max(0,activeQuick.offsetLeft-(quickNav.clientWidth-activeQuick.offsetWidth)/2);
@@ -461,13 +351,13 @@ function act(cmd){
  let draft=page===14?Object.fromEntries(['first','last','title','city','address','email'].map(k=>[k,$(k).value])):null;
  let contactDraft=page===14?Object.fromEntries(contacts.map(c=>[c.key,document.querySelector('[data-contact="'+c.key+'"]').value])):null,visible=page===14&&$('share').checked;
  es=!es;render();if(draft){for(const [k,v] of Object.entries(draft))$(k).value=v;for(const [k,v] of Object.entries(contactDraft))document.querySelector('[data-contact="'+k+'"]').value=v;$('share').checked=visible}return;}
- case 'logout':checks.clear();page=16;render();return;
+ case 'logout':page=16;render();return;
  case 'themeConfig':dark=!dark;render();return;
  case 'languageConfig':es=!es;render();return;
- case 'page':checks.clear();if(n===3)n=14;page=n;filter=0;expandedId=null;if(n===0)focusId=(pending()[0]||live()[0])?.id;if(n===2)focusId=(pending()[0]||invites()[0])?.id;top=true;break;
+ case 'page':if(n===3)n=14;page=n;filter=0;expandedId=null;if(n===0)focusId=(pending()[0]||live()[0])?.id;if(n===2)focusId=(pending()[0]||invites()[0])?.id;top=true;break;
  case 'expand':expandedId=expandedId===n?null:n;break;
- case 'view':checks.clear();if(!apps.some(x=>x.id===n))return;returnPage=page;focusId=n;page=6;expandedId=null;top=true;break;
- case 'back':checks.clear();page=returnPage===6?1:returnPage;expandedId=focusId;top=true;break;
+ case 'view':if(!apps.some(x=>x.id===n))return;returnPage=page;focusId=n;page=6;expandedId=null;top=true;break;
+ case 'back':page=returnPage===6?1:returnPage;expandedId=focusId;top=true;break;
  case 'select':focusId=n;top=true;break;
  case 'filter':filter=n;break;
  case 'printResume':window.print();return;
