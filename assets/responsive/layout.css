@@ -1,0 +1,70 @@
+/* Leave the PDF print layout and the original media fallbacks intact. */
+@media screen {
+  html[data-screen] .wide { padding-inline: var(--screen-gutter); }
+  html[data-screen] :is(.application-layout, .resume-layout, .split, .two) {
+    gap: var(--screen-gap);
+  }
+  .application-layout > *, .resume-layout > *, .jobs-grid > *,
+  .app-expanded, .header-actions, .job-total > * { min-width: 0; }
+  .app-expanded { container-type: inline-size; }
+  @container (max-width: 570px) {
+    .app-expanded .track { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+  }
+  @container (max-width: 260px) {
+    .app-expanded .track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .job-total { flex-wrap: wrap; }
+  .top .header-brand { margin-left: 0; }
+  #quick { overscroll-behavior-x: contain; }
+
+  [data-screen="mobile"] :is(input:not([type=checkbox],[type=radio]), textarea, select) {
+    font-size: 1rem;
+  }
+  [data-screen="mobile"] .preview-grid.jobs-grid { grid-template-columns: minmax(0, 1fr); }
+  [data-screen="mobile"] #quick {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  [data-screen="mobile"] #quick button {
+    flex: 1 0 96px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    font-size: .8rem;
+  }
+  [data-screen="tablet"] :is(.application-layout, .application-detail > .split, .resume-layout) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-screen="tablet"] .preview-grid.jobs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-screen="laptop"] .preview-grid.jobs-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-screen="laptop"] .resume-layout:not(.is-expanded) {
+    grid-template-columns: clamp(330px, 32vw, 390px) minmax(0, 1fr);
+  }
+}
+
+/* Give both languages a full second row, clear of the menu button. */
+@media screen and (max-width: 560px) {
+  #app { --bar: 104px; }
+  .top { padding-inline: 10px; grid-template-rows: 42px 44px; }
+  .top .header-brand { margin-left: 58px; }
+  .top .header-actions { justify-content: space-between; }
+  .top .header-link { white-space: normal; line-height: 1.15; }
+  .top .header-actions button { min-height: 44px; }
+  #hamburger { top: 7px; }
+  #drawer .brand { min-height: 58px; }
+}
+
+/* Keep the shortcuts accessible without stacking two sticky bars in landscape. */
+@media screen and (max-height: 510px) {
+  .top { position: static; }
+  .wide { padding-top: 12px; }
+  #hamburger { top: 6px; }
+  #quick { top: 0; margin-inline-start: 54px; }
+  .wide > .hero { min-height: 0; margin-bottom: 12px; }
+  .application-detail { scroll-margin-top: 64px; }
+}
